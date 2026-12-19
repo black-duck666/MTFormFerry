@@ -75,7 +75,7 @@ pub fn Form::values_fdf(self : Form) -> Bytes raise {
           if c.info.kind == Radio {
             PdfNameObject(name(s))
           } else {
-            PdfString(@utf8.encode(s))
+            PdfString(text_bytes(s))
           }
         Checked(_) => inherited(self.document, c.object, "V").unwrap()
         Selections(s) =>
