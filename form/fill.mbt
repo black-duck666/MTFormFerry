@@ -83,7 +83,7 @@ fn write_value(
   control : Control,
   value : Value,
   fit_text : Bool,
-  face~ : Face? = None,
+  face~ : Face?,
 ) -> Unit raise {
   let key = control.info.name
   guard !control.info.read_only else { fail(key + ": field is read-only") }

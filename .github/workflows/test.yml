@@ -24,8 +24,8 @@ jobs:
         if: runner.os == 'Windows'
       - uses: hustcer/setup-moonbit@87e2bdf5cf20d3b6f5c5f266a8a513f503bb5b76
         with:
-          version: 'latest'
-          core-version: 'latest'
+          version: '0.10.17+d971670cd'
+          core-version: '0.10.17+d971670cd'
       - run: moon version --all
       - run: moon update
       - run: moon fmt --check

@@ -4,6 +4,7 @@ async fn batch(
   data : String,
   output : String,
   complete~ : Bool = false,
+  font? : Bytes,
   csv~ : Bool = false,
   fit_text~ : Bool = false,
 ) -> Unit {
@@ -13,7 +14,7 @@ async fn batch(
   guard @fs.file_size(input) <= 33554432L && @fs.file_size(data) <= 1048576L else {
     fail("PDF or data exceeds input limit")
   }
-  let form = @form.Form::open(@fs.read_file(input).binary())
+  let form = @form.Form::open(@fs.read_file(input).binary(), font?)
   let source = @utf8.decode(@fs.read_file(data).binary())
   let records = if csv {
     form.records_from_csv(source)

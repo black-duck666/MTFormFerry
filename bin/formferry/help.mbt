@@ -1,7 +1,7 @@
 ///|
 fn usage() -> String {
   (
-    #|FormFerry commands:
+    #|FormFerry commands: prefix fill, batch, validate or reset with --font FONT.ttf for Chinese text
     #|  fields|values|schema|check INPUT.pdf
     #|  fill-font INPUT.pdf VALUES.json FONT.ttf NEW.pdf [--fit-text]
     #|  validate|validate-complete INPUT.pdf VALUES.json [--fit-text]

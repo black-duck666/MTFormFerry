@@ -12,6 +12,10 @@ pub fn Form::validate(
   complete~ : Bool = false,
   fit_text~ : Bool = false,
 ) -> Array[ValidationIssue] raise {
+  let face = match self.font {
+    Some(b) => Some(load_face(b))
+    None => None
+  }
   let issues = []
   let mut sandbox = @pdf.pdf_read_document_from_bytes(self.original)
   for c in self.controls {
@@ -19,7 +23,7 @@ pub fn Form::validate(
     let candidate = values.get(key)
     if candidate is Some(v) {
       let valid = try {
-        write_value(sandbox, c, v, fit_text)
+        write_value(sandbox, c, v, fit_text, face~)
         true
       } catch {
         e => {
@@ -29,6 +33,9 @@ pub fn Form::validate(
       }
       if !valid {
         // Discard partial appearance writes before validating another field.
+        if face is Some(f) {
+          f.file = None
+        }
         sandbox = @pdf.pdf_read_document_from_bytes(self.original)
         continue
       }

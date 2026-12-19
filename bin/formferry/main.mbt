@@ -1,6 +1,20 @@
 ///|
 async fn main {
-  let raw = @env.args()
+  let all = @env.args()
+  let (raw, font) = if all.get(1) == Some("--font") {
+    guard all.length() >= 4 && @fs.file_size(all[2]) <= 16777216L else {
+      fail("expected --font FILE.ttf before command, max 16 MiB")
+    }
+    guard [
+      "fill", "complete", "batch", "batch-complete", "batch-csv", "batch-csv-complete",
+      "validate", "validate-complete", "reset", "fill-fdf",
+    ].contains(all[3]) else {
+      fail("--font requires a filling, validation or reset command")
+    }
+    (all[2:].to_owned(), Some(@fs.read_file(all[2]).binary()))
+  } else {
+    (all, None)
+  }
   let fit_text = raw.get(raw.length() - 1) == Some("--fit-text")
   let args = if fit_text { raw[:raw.length() - 1].to_owned() } else { raw }
   guard !fit_text ||
@@ -54,7 +68,7 @@ async fn main {
       guard @fs.file_size(input) <= 33554432L && @fs.file_size(data) <= 1048576L else {
         fail("PDF or FDF exceeds input limit")
       }
-      let form = @form.Form::open(@fs.read_file(input).binary())
+      let form = @form.Form::open(@fs.read_file(input).binary(), font?)
       let values = form.values_from_fdf(@fs.read_file(data).binary())
       let bytes = form.fill_batch([values], fit_text~)[0]
       publish(bytes, output)
@@ -72,7 +86,7 @@ async fn main {
       guard @fs.file_size(input) <= 33554432L && @fs.file_size(data) <= 1048576L else {
         fail("PDF or JSON exceeds input limit")
       }
-      let form = @form.Form::open(@fs.read_file(input).binary())
+      let form = @form.Form::open(@fs.read_file(input).binary(), font?)
       let values = @form.values_from_text(
         @utf8.decode(@fs.read_file(data).binary()),
       )
@@ -111,7 +125,7 @@ async fn main {
         guard item is String(s) else { fail("reset name must be a string") }
         fields.push(s)
       }
-      let form = @form.Form::open(@fs.read_file(input).binary())
+      let form = @form.Form::open(@fs.read_file(input).binary(), font?)
       let bytes = if args[1] == "reset" {
         form.reset(fields, fit_text~)
       } else {
@@ -139,6 +153,7 @@ async fn main {
         input,
         data,
         output,
+        font?,
         complete=args[1] == "batch-complete",
         fit_text~,
       )
@@ -147,6 +162,7 @@ async fn main {
         input,
         data,
         output,
+        font?,
         csv=true,
         complete=args[1] == "batch-csv-complete",
         fit_text~,
@@ -170,7 +186,7 @@ async fn main {
       guard @fs.file_size(input) <= 33554432L && @fs.file_size(data) <= 1048576L else {
         fail("PDF or JSON exceeds input limit")
       }
-      let form = @form.Form::open(@fs.read_file(input).binary())
+      let form = @form.Form::open(@fs.read_file(input).binary(), font?)
       let values = @form.values_from_text(
         @utf8.decode(@fs.read_file(data).binary()),
       )

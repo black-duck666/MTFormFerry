@@ -1,13 +1,21 @@
 ///|
 // Bounded CSV input profile for the form workflow, not a general CSV API.
-fn csv_rows(source : String) -> Array[Array[String]] raise {
-  let bytes = @utf8.encode(source)
-  guard bytes.length() > 0 && bytes.length() <= 1048576 else {
+fn csv_rows(
+  source : String,
+  unicode~ : Bool = false,
+) -> Array[Array[String]] raise {
+  let bytes = source.iter().map(c => c.to_int()).to_array()
+  guard bytes.length() > 0 && @utf8.encode(source).length() <= 1048576 else {
     fail("CSV needs 1 byte to 1 MiB")
   }
   guard bytes
     .iter()
-    .all(b => (b >= b' ' && b <= b'~') || b == b'\r' || b == b'\n') else {
+    .all(b => {
+      (b >= 32 && b <= 126) ||
+      (unicode && b >= 160 && b != 0xfeff) ||
+      b == 13 ||
+      b == 10
+    }) else {
     fail("CSV requires ASCII, with CR/LF record or quoted cell breaks")
   }
   let rows = []
@@ -19,8 +27,8 @@ fn csv_rows(source : String) -> Array[Array[String]] raise {
   while i < bytes.length() {
     let b = bytes[i]
     if state == 2 {
-      if b == b'"' {
-        if i + 1 < bytes.length() && bytes[i + 1] == b'"' {
+      if b == 34 {
+        if i + 1 < bytes.length() && bytes[i + 1] == 34 {
           cell.write_char('"')
           i += 2
         } else {
@@ -28,10 +36,10 @@ fn csv_rows(source : String) -> Array[Array[String]] raise {
           i += 1
         }
       } else {
-        cell.write_char(b.to_int().unsafe_to_char())
+        cell.write_char(b.unsafe_to_char())
         i += 1
       }
-    } else if b == b',' || b == b'\r' || b == b'\n' {
+    } else if b == 44 || b == 13 || b == 10 {
       let value = cell.to_string()
       guard value.length() <= 4096 && row.length() < 4096 else {
         fail("CSV cell or column limit exceeded")
@@ -40,9 +48,9 @@ fn csv_rows(source : String) -> Array[Array[String]] raise {
       cell = StringBuilder()
       state = 0
       i += 1
-      if b != b',' {
-        if b == b'\r' {
-          guard i < bytes.length() && bytes[i] == b'\n' else {
+      if b != 44 {
+        if b == 13 {
+          guard i < bytes.length() && bytes[i] == 10 else {
             fail("CSV bare CR record separator")
           }
           i += 1
@@ -51,19 +59,19 @@ fn csv_rows(source : String) -> Array[Array[String]] raise {
         guard rows.length() <= 33 else { fail("CSV exceeds 32 data records") }
         row = []
       }
-    } else if b == b'"' {
+    } else if b == 34 {
       guard state == 0 else { fail("CSV quote inside an unquoted cell") }
       state = 2
       i += 1
     } else {
       guard state != 3 else { fail("CSV characters after a closing quote") }
-      cell.write_char(b.to_int().unsafe_to_char())
+      cell.write_char(b.unsafe_to_char())
       state = 1
       i += 1
     }
   }
   guard state != 2 else { fail("CSV unterminated quoted cell") }
-  if state != 0 || !row.is_empty() || bytes[bytes.length() - 1] == b',' {
+  if state != 0 || !row.is_empty() || bytes[bytes.length() - 1] == 44 {
     let value = cell.to_string()
     guard value.length() <= 4096 && row.length() < 4096 else {
       fail("CSV cell or column limit exceeded")
@@ -78,13 +86,13 @@ fn csv_rows(source : String) -> Array[Array[String]] raise {
 }
 
 ///|
-/// Convert a headered ASCII CSV into typed form records without trimming or inference.
+/// Convert a headered CSV into typed form records without trimming or inference.
 /// Text cells are literal; checkboxes require true/false; choices use actual exports.
 pub fn Form::records_from_csv(
   self : Form,
   source : String,
 ) -> Array[Map[String, Value]] raise {
-  let rows = csv_rows(source)
+  let rows = csv_rows(source, unicode=self.font is Some(_))
   let headers = rows[0]
   let seen : Map[String, Bool] = Map([])
   let controls = []

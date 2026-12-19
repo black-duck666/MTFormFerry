@@ -106,6 +106,10 @@ pub fn Form::reset(
     }
     selected[key] = true
   }
+  let face = match self.font {
+    Some(b) => Some(load_face(b))
+    None => None
+  }
   let doc = @pdf.pdf_read_document_from_bytes(self.original)
   let expected : Map[String, Value?] = Map([])
   for c in self.controls {
@@ -117,7 +121,7 @@ pub fn Form::reset(
       e => fail(c.info.name + ": invalid default: " + e.to_string())
     }
     match value {
-      Some(v) => write_value(doc, c, v, fit_text)
+      Some(v) => write_value(doc, c, v, fit_text, face~)
       None => clear_control(doc, c)
     }
     expected[c.info.name] = value
