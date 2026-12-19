@@ -38,6 +38,12 @@ async fn main {
   }
   match args {
     [_, "help" | "--help"] => println(usage())
+    [_, "flatten", input, output] => {
+      guard @fs.file_size(input) <= 33554432L else {
+        fail("PDF exceeds 32 MiB")
+      }
+      publish(@form.Form::open(@fs.read_file(input).binary()).flatten(), output)
+    }
     [_, "fill-font", input, data, ttf, output] => {
       guard @fs.file_size(input) <= 33554432L &&
         @fs.file_size(data) <= 1048576L &&

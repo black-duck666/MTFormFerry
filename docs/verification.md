@@ -1,5 +1,7 @@
 # Verification record
 
+58 tests cover the current implementation, including Unicode exchange, font layout, CSV and widget flattening. The Chinese batch uses the OFL font in NOTICE.md. See [static delivery](flatten.md) for the three-page comparison.
+
 The Comb, preflight, metadata, FDF and read-only slices bring the suite to 51 tests. Portable warning-denying checks/tests cover cell layout and sizing, ordered aggregate diagnostics and recovery, accurate labels/constraints, strict FDF round trips and malformed input, and value/appearance/flag preservation on locking. The file workflow verifies FDF import produces byte-identical PDF output from the same template, and locked fields refuse later updates without publishing a file. The Comb sample's third page was rendered with Poppler 26.09.0 and inspected: all eight reference characters occupy separate cells. FDF claims are restricted to the documented values-only subset; no third-party viewer certification is claimed.
 
 Local baseline: Windows, moon 0.1.20261023, moonc 0.10.17+d971670cd. Source was formatted, interfaces generated, and warning-denying checks/tests executed for Wasm, Wasm-GC and JavaScript. The local Windows machine lacks MSVC: native compilation with MinGW is not supported by this MoonBit runtime and was not reported as a native pass.

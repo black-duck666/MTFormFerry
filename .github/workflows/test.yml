@@ -22,7 +22,24 @@ jobs:
           node-version: '22'
       - uses: ilammy/msvc-dev-cmd@v1
         if: runner.os == 'Windows'
-      - uses: hustcer/setup-moonbit@87e2bdf5cf20d3b6f5c5f266a8a513f503bb5b76
+      - name: Install Windows toolchain from the official archives
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $env:MOON_HOME = Join-Path $env:RUNNER_TEMP 'formferry-moon'
+          New-Item -ItemType Directory -Path "$env:MOON_HOME/lib" -Force
+          curl.exe -fLsS --retry 3 https://cli.moonbitlang.com/binaries/0.10.17%2Bd971670cd/moonbit-windows-x86_64.zip -o "$env:RUNNER_TEMP/tools.zip"
+          tar.exe -xf "$env:RUNNER_TEMP/tools.zip" -C $env:MOON_HOME
+          curl.exe -fLsS --retry 3 https://cli.moonbitlang.com/cores/core-0.10.17%2Bd971670cd.zip -o "$env:RUNNER_TEMP/core.zip"
+          tar.exe -xf "$env:RUNNER_TEMP/core.zip" -C "$env:MOON_HOME/lib"
+          "$env:MOON_HOME/bin" >> $env:GITHUB_PATH
+          "MOON_HOME=$env:MOON_HOME" >> $env:GITHUB_ENV
+      - name: Bundle Windows core
+        if: runner.os == 'Windows'
+        working-directory: ${{ runner.temp }}/formferry-moon/lib/core
+        run: moon bundle --warn-list -a --all
+      - if: runner.os != 'Windows'
+        uses: hustcer/setup-moonbit@87e2bdf5cf20d3b6f5c5f266a8a513f503bb5b76
         with:
           version: '0.10.17+d971670cd'
           core-version: '0.10.17+d971670cd'
@@ -36,3 +53,11 @@ jobs:
       - run: moon test --target ${{ matrix.target }} --deny-warn
       - if: matrix.target == 'wasm' || matrix.target == 'native'
         run: moon run samples/verify.mbtx ${{ matrix.target }}
+      - name: Verify Chinese spreadsheet and static delivery
+        if: matrix.target == 'wasm'
+        run: |
+          curl -fsSL --retry 3 https://raw.githubusercontent.com/google/fonts/main/ofl/mashanzheng/MaShanZheng-Regular.ttf -o sample.ttf
+          echo "6d2546bb189c732a8ca29af9e22457b152387d158aa459e4ac2ce1e51788b7fb  sample.ttf" | sha256sum -c -
+          moon run bin/formferry --target wasm -- --font sample.ttf validate-complete samples/project.pdf samples/zh.json
+          moon run bin/formferry --target wasm -- --font sample.ttf batch-csv-complete samples/choices.pdf samples/zh.csv filled
+          moon run bin/formferry --target wasm -- flatten filled/0001.pdf archive.pdf

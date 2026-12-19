@@ -24,6 +24,12 @@ async fn main {
   command(base + ["schema","samples/choices.pdf"],true)
   command(base + ["validate-complete","samples/project.pdf","samples/project.json"],true)
   command(base + ["fill","samples/project.pdf","samples/project.json",output],true)
+  let flat = dir + "/flat.pdf"
+  command(base + ["flatten","samples/project.pdf",flat],false)
+  assert_false(@fs.exists(flat))
+  command(base + ["flatten",output,flat],true)
+  command(base + ["fields",flat],false)
+  command(base + ["flatten",output,flat],false)
   let original = @fs.read_file(output).binary()
   command(base + ["values",output],true)
   command(base + ["check","samples/project.pdf"],false)

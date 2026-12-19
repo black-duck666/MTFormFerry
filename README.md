@@ -1,5 +1,7 @@
 # FormFerry · 笺舟
 
+[Flatten a completed form](docs/flatten.md) into a static copy with `flatten FILLED.pdf NEW.pdf`.
+
 [Chinese text](docs/unicode.md) supports mixed Han and ASCII with an explicit static TrueType font.
 
 [Comb fields](docs/comb.md) fill fixed character cells for identifiers and reference codes, honoring MaxLen, alignment and optional fitting.
@@ -36,7 +38,7 @@ Fill existing PDF AcroForm controls from MoonBit. Checkboxes and radio groups se
 
 Import `black-duck666/formferry/form`. Open bytes with `Form::open`, inspect `fields()`, then call `fill({ "approved": Checked(true) })`. Each call returns new bytes; failures do not alter the input or the reusable Form. Unknown names, read-only fields, ambiguous checkbox appearances, XFA, signature fields and calculated forms fail explicitly. Field names currently require printable ASCII. Do not use with hostile inputs without host resource limits; dependency parsing occurs before form-tree limits.
 
-This is an AcroForm semantic layer over `moonbitlang/pdflite@0.4.1`, not a PDF renderer. No OCR, scanned-form detection, encryption, signatures, JavaScript execution or flattening is implemented. A field value alone is insufficient: checkbox `/V` and every widget `/AS` must agree with existing `/AP` states.
+This is an AcroForm semantic layer over `moonbitlang/pdflite@0.4.1`, not a PDF renderer. No OCR, scanned-form detection, encryption, signatures, or JavaScript execution is implemented. A field value alone is insufficient: checkbox `/V` and every widget `/AS` must agree with existing `/AP` states.
 
 Run `moon test --target wasm`, or select `wasm-gc`, `js`, `native`. Native tests must execute on a configured native C toolchain. Formatting and API files are produced by `moon fmt` and `moon info`.
 
@@ -46,4 +48,4 @@ The core is tested on Wasm, Wasm-GC and JavaScript locally. GitHub CI also execu
 
 Without a supplied font, text uses an explicit plain style: black Courier, template `/Q` horizontal alignment, up to 12pt with 2pt horizontal inset. This replaces the edited widget's normal appearance, rather than preserving its original typography. Printable ASCII (plus LF on Multiline fields) only; password/rich-text flags, rotated controls, rollover/down appearances, MaxLen violations and overflow fail. Comb has a dedicated fixed-cell profile. Without a font, non-ASCII text is rejected before any file is written. This profile does not promise arbitrary PDF or font compatibility.
 
-Roadmap: scrolling and additional scripts; richer text styling; optional flattening. Capabilities are delivered as complete tested slices.
+Roadmap: scrolling and additional scripts; richer text styling. Capabilities are delivered as complete tested slices.
