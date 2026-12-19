@@ -3,6 +3,7 @@ fn usage() -> String {
   (
     #|FormFerry commands:
     #|  fields|values|schema|check INPUT.pdf
+    #|  fill-font INPUT.pdf VALUES.json FONT.ttf NEW.pdf [--fit-text]
     #|  validate|validate-complete INPUT.pdf VALUES.json [--fit-text]
     #|  fill|complete INPUT.pdf VALUES.json NEW.pdf [--fit-text]
     #|  batch|batch-complete INPUT.pdf RECORDS.json NEW_DIRECTORY [--fit-text]

@@ -24,6 +24,7 @@ fn fill_text(
   doc : @pdf.PdfDocument,
   control : Control,
   value : String,
+  face~ : Face? = None,
   stored_value? : String,
   choice~ : Bool = false,
   list_options~ : Array[String] = [],
@@ -59,15 +60,17 @@ fn fill_text(
     ) else {
     fail(control.info.name + ": unsupported plain text flags")
   }
+  let unicode = !value.iter().all(c => c.to_int() < 128)
   guard value.length() <= 4096 &&
     value
     .iter()
     .all(c => {
-      (c.to_int() >= 32 && c.to_int() <= 126) || (multiline && c == '\n')
+      (c.to_int() >= 32 && (c.to_int() <= 126 || (face is Some(_) && !comb))) ||
+      (multiline && c == '\n')
     }) else {
     fail(
       control.info.name +
-      ": text requires printable ASCII, at most 4096 characters",
+      ": use printable ASCII or supply a TTF for plain text, max 4096",
     )
   }
   // MaxLen is inheritable through the parent field chain.
@@ -85,7 +88,7 @@ fn fill_text(
     }
     guard depth < 63 else { fail("cyclic Parent chain") }
   }
-  let stored = @utf8.encode(stored_value.unwrap_or(value))
+  let stored = text_bytes(stored_value.unwrap_or(value))
   let cells = if comb {
     guard inherited(doc, control.object, "MaxLen") is Some(PdfInteger(n)) &&
       n > 0 &&
@@ -101,11 +104,23 @@ fn fill_text(
     (name("Subtype"), PdfNameObject(name("Type1"))),
     (name("BaseFont"), PdfNameObject(name("Courier"))),
   ])
-  let font_number = doc.add_object(font)
+  let font_number = if unicode {
+    guard face is Some(f) else { fail("missing font") }
+    f.embed(doc, value) catch {
+      e => fail(control.info.name + ": " + e.to_string())
+    }
+  } else {
+    doc.add_object(font)
+  }
   let resources = @syntax.PdfDictionary([
     (
       name("Font"),
-      PdfDictionary([(name("FormFerryCourier"), PdfIndirect(font_number))]),
+      PdfDictionary([
+        (
+          name(if unicode { "FerryCJK" } else { "FormFerryCourier" }),
+          PdfIndirect(font_number),
+        ),
+      ]),
     ),
   ])
   // Each widget has its own measured size and appearance stream.
@@ -131,7 +146,12 @@ fn fill_text(
       fail(control.info.name + ": invalid widget dimensions")
     }
     let size = if height - 4.0 < 12.0 { height - 4.0 } else { 12.0 }
-    let drawing = if control.info.kind == Listbox {
+    let drawing = if unicode {
+      guard face is Some(f) else { fail("missing font") }
+      f.layout(value, width, height, size, multiline, alignment, fit_text) catch {
+        e => fail(control.info.name + ": " + e.to_string())
+      }
+    } else if control.info.kind == Listbox {
       let drawing = list_drawing(
         list_options, list_indices, width, height, size,
       ) catch {

@@ -50,6 +50,10 @@ pub fn Form::fill(
   fit_text~ : Bool = false,
 ) -> Bytes raise {
   let doc = @pdf.pdf_read_document_from_bytes(self.original)
+  let face = match self.font {
+    Some(b) => Some(load_face(b))
+    None => None
+  }
   for key, _ in values {
     guard self.controls.any(c => c.info.name == key) else {
       fail("unknown field: " + key)
@@ -61,7 +65,7 @@ pub fn Form::fill(
     let candidates = self.controls.filter(c => c.info.name == key)
     guard candidates.length() == 1 else { fail("unknown field: " + key) }
     let control = candidates[0]
-    write_value(doc, control, value, fit_text)
+    write_value(doc, control, value, fit_text, face~)
   }
   let bytes = @pdf.pdf_write_document_incremental_update(self.original, doc)
   if complete {
@@ -79,12 +83,13 @@ fn write_value(
   control : Control,
   value : Value,
   fit_text : Bool,
+  face~ : Face? = None,
 ) -> Unit raise {
   let key = control.info.name
   guard !control.info.read_only else { fail(key + ": field is read-only") }
   match (control.info.kind, value) {
     (Checkbox, Checked(b)) => checkbox(doc, control, b)
-    (Text, Text(s)) => fill_text(doc, control, s, fit_text~)
+    (Text, Text(s)) => fill_text(doc, control, s, fit_text~, face~)
     (Radio, Selected(s)) => fill_radio(doc, control, s)
     (Dropdown | Listbox, Selected(s)) => fill_dropdown(doc, control, s)
     (Listbox, Selections(s)) => fill_multi(doc, control, s)

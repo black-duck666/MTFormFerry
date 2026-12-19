@@ -34,6 +34,7 @@ struct Control {
 
 ///|
 pub struct Form {
+  priv font : Bytes?
   priv original : Bytes
   priv document : @pdf.PdfDocument
   priv controls : Array[Control]
@@ -185,7 +186,7 @@ fn scan(
 
 ///|
 /// Open an unencrypted AcroForm. Unsupported field kinds are retained but cannot be filled.
-pub fn Form::open(bytes : Bytes) -> Form raise {
+pub fn Form::open(bytes : Bytes, font? : Bytes) -> Form raise {
   guard bytes.length() <= 32 * 1024 * 1024 else {
     fail("PDF exceeds 32 MiB input limit")
   }
@@ -215,7 +216,7 @@ pub fn Form::open(bytes : Bytes) -> Form raise {
   for field in fields {
     scan(doc, field, "", None, 0, seen, controls, 0)
   }
-  { original: bytes, document: doc, controls, }
+  { font, original: bytes, document: doc, controls, }
 }
 
 ///|

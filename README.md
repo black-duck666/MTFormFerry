@@ -1,5 +1,7 @@
 # FormFerry · 笺舟
 
+[Chinese text](docs/unicode.md) supports mixed Han and ASCII with an explicit static TrueType font.
+
 [Comb fields](docs/comb.md) fill fixed character cells for identifiers and reference codes, honoring MaxLen, alignment and optional fitting.
 
 [Preflight validation](docs/validate.md) reports multiple field errors in one pass before saving, including optional Required checks against candidate values.
@@ -42,6 +44,6 @@ For actual files, run `moon run bin/formferry --target wasm -- fields INPUT.pdf`
 
 The core is tested on Wasm, Wasm-GC and JavaScript locally. GitHub CI also executes native tests on Linux, macOS and Windows (MSVC). The first implementation baseline was moon 0.1.20261023 / moonc 0.10.17+d971670cd; CI follows the current stable `latest` compiler/core and pins the installer action. This is source distribution, not yet a Mooncakes release.
 
-Text uses an explicit plain style: black Courier, template `/Q` horizontal alignment, up to 12pt with 2pt horizontal inset. This replaces the edited widget's normal appearance, rather than preserving its original typography. Printable ASCII (plus LF on Multiline fields) only; password/rich-text flags, rotated controls, rollover/down appearances, MaxLen violations and overflow fail. Comb has a dedicated fixed-cell profile. Non-ASCII text is rejected before any file is written. This profile does not promise arbitrary PDF or font compatibility.
+Without a supplied font, text uses an explicit plain style: black Courier, template `/Q` horizontal alignment, up to 12pt with 2pt horizontal inset. This replaces the edited widget's normal appearance, rather than preserving its original typography. Printable ASCII (plus LF on Multiline fields) only; password/rich-text flags, rotated controls, rollover/down appearances, MaxLen violations and overflow fail. Comb has a dedicated fixed-cell profile. Without a font, non-ASCII text is rejected before any file is written. This profile does not promise arbitrary PDF or font compatibility.
 
-Roadmap: scrolling and Unicode font policies; richer text styling; optional flattening. Capabilities are delivered as complete tested slices.
+Roadmap: scrolling and additional scripts; richer text styling; optional flattening. Capabilities are delivered as complete tested slices.

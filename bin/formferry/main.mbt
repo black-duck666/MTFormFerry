@@ -7,6 +7,7 @@ async fn main {
     args.get(1)
     is Some(
       "fill"
+      | "fill-font"
       | "complete"
       | "batch"
       | "batch-complete"
@@ -23,6 +24,21 @@ async fn main {
   }
   match args {
     [_, "help" | "--help"] => println(usage())
+    [_, "fill-font", input, data, ttf, output] => {
+      guard @fs.file_size(input) <= 33554432L &&
+        @fs.file_size(data) <= 1048576L &&
+        @fs.file_size(ttf) <= 16777216L else {
+        fail("PDF, JSON or font exceeds limit")
+      }
+      let form = @form.Form::open(
+        @fs.read_file(input).binary(),
+        font=@fs.read_file(ttf).binary(),
+      )
+      let values = @form.values_from_text(
+        @utf8.decode(@fs.read_file(data).binary()),
+      )
+      publish(form.fill_batch([values], fit_text~)[0], output)
+    }
     [_, "export-fdf", input, output] => {
       guard @fs.file_size(input) <= 33554432L else {
         fail("PDF exceeds 32 MiB")
