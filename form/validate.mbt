@@ -34,7 +34,8 @@ pub fn Form::validate(
       if !valid {
         // Discard partial appearance writes before validating another field.
         if face is Some(f) {
-          f.file = None
+          f.resource = None
+          f.cids.clear()
         }
         sandbox = @pdf.pdf_read_document_from_bytes(self.original)
         continue

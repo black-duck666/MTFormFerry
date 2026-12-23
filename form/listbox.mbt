@@ -31,11 +31,11 @@ fn list_drawing(
         let codes = StringBuilder()
         let mut advance = 0.0
         for ch in label {
-          guard font.glyphs.get(ch.to_int()) is Some((id, w)) else {
+          guard font.glyphs.get(ch.to_int()) is Some((_, w)) else {
             fail("missing list glyph " + ch.to_string())
           }
           advance += w.to_double()
-          codes.write_string(hex4(id))
+          codes.write_string(hex4(font.cid(ch.to_int())))
         }
         guard advance * size <= (width - 4) * 1000 else {
           fail("list row " + (i + 1).to_string() + " exceeds widget width")

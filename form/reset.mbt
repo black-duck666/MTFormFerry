@@ -131,5 +131,8 @@ pub fn Form::reset(
     }
     expected[c.info.name] = value
   }
+  if face is Some(f) {
+    f.finish(doc, self.original)
+  }
   self.deliver(doc, expected, complete)
 }

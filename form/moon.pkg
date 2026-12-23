@@ -1,6 +1,7 @@
 import {
   "moonbitlang/pdflite" @pdf,
   "moonbitlang/pdflite/syntax",
+  "moonbitlang/pdflite/subsetter",
   "moonbitlang/pdflite/core",
   "moonbitlang/core/encoding/utf8",
   "moonbitlang/core/json",

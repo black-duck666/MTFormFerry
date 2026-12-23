@@ -120,7 +120,9 @@ test "mixed list rows use measured widths for all glyphs and preserve selection"
     bbox: [0, 0, 1000, 1000],
     ascent: 800,
     descent: -200,
-    file: None,
+    resource: None,
+    subset: true,
+    cids: Map([]),
   }
   let drawing = list_drawing(["中A", "A"], [1], 22, 40, 12, Some(face))
   assert_true(drawing.contains("<00010002> Tj"))

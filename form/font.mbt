@@ -5,7 +5,9 @@ priv struct Face {
   bbox : Array[Int32]
   ascent : Int32
   descent : Int32
-  mut file : Int32?
+  subset : Bool
+  cids : Map[Int32, Int32]
+  mut resource : Int32?
 }
 
 ///|
@@ -25,9 +27,7 @@ fn load_face(data : Bytes) -> Face raise {
     fail("incomplete or variable TrueType font")
   }
   let rights = data[os.offset + 8].to_int() * 256 + data[os.offset + 9].to_int()
-  guard (rights & 0xfeff) == 0 || (rights & 0xfeff) == 8 else {
-    fail("font does not permit editable embedding")
-  }
+  let subset = allow_subset(rights)
   let m = @pdf.pdf_truetype_metrics(data)
   let desc = @pdf.pdf_truetype_descriptor_metrics(data)
   guard m.units_per_em >= 16 &&
@@ -56,7 +56,9 @@ fn load_face(data : Bytes) -> Face raise {
     bbox: [m.minx, m.miny, m.maxx, m.maxy],
     ascent: desc.ascent,
     descent: desc.descent,
-    file: None,
+    subset,
+    cids: Map([]),
+    resource: None,
   }
 }
 
@@ -83,8 +85,6 @@ fn Face::embed_labels(
   doc : @pdf.PdfDocument,
   labels : Array[String],
 ) -> Int32 raise {
-  let codes : Map[Int32, Int32] = Map([])
-  let widths : Array[@syntax.PdfObject] = []
   for s in labels {
     for c in s {
       if c == '\n' {
@@ -102,38 +102,82 @@ fn Face::embed_labels(
         ) else {
         fail("unsupported script or character " + c.to_string())
       }
-      guard self.glyphs.get(n) is Some((id, w)) && w > 0 else {
+      guard self.glyphs.get(n) is Some((_, w)) && w > 0 else {
         fail("missing glyph " + c.to_string())
       }
-      if codes.get(id) is Some(old) {
-        guard old == n else { fail("ambiguous glyph mapping") }
-        continue
-      }
-      codes[id] = n
-      widths.push(PdfInteger(id))
-      widths.push(PdfArray([PdfInteger(w)]))
+      ignore(self.cid(n))
     }
   }
+  // All appearances for this revision point to one reserved Type0 dictionary.
+  if self.resource is Some(id) {
+    return id
+  }
+  let id = doc.add_object(PdfDictionary([]))
+  self.resource = Some(id)
+  id
+}
+
+///|
+/// A CID identifies the input character even when several share a glyph.
+fn Face::cid(self : Face, n : Int32) -> Int32 raise {
+  if self.cids.get(n) is Some(id) {
+    return id
+  }
+  let cid = self.cids.length() + 1
+  guard cid <= 65535 else { fail("too many distinct font characters") }
+  self.cids[n] = cid
+  cid
+}
+
+///|
+fn Face::finish(
+  self : Face,
+  doc : @pdf.PdfDocument,
+  source : Bytes,
+) -> Unit raise {
+  guard self.resource is Some(resource) else { return }
+  let gids = self.cids.keys().map(n => self.glyphs[n].0).to_array()
+  let (program, remap) = self.program(gids)
+  let widths : Array[@syntax.PdfObject] = []
+  let mapping : Array[Byte] = [0, 0]
   let cmap = StringBuilder()
   cmap.write_string(
     "/CIDInit /ProcSet findresource begin\n12 dict begin\nbegincmap\n/CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def\n/CMapName /FerryUnicode def\n/CMapType 2 def\n1 begincodespacerange\n<0000> <FFFF>\nendcodespacerange\n",
   )
-  for id, n in codes {
+  let ordered = Array::make(self.cids.length(), 0)
+  for n, id in self.cids {
+    ordered[id - 1] = n
+  }
+  for i, n in ordered {
+    let id = i + 1
+    let (gid, w) = self.glyphs[n]
+    let mapped = match remap {
+      Some(m) => {
+        guard m.get(gid) is Some(g) else { fail("unmapped subset glyph") }
+        g
+      }
+      None => gid
+    }
+    mapping.push((mapped >> 8).to_byte())
+    mapping.push((mapped & 255).to_byte())
+    widths.push(PdfInteger(w))
     cmap.write_string("1 beginbfchar\n<\{hex4(id)}> <\{hex4(n)}>\nendbfchar\n")
   }
   cmap.write_string(
     "endcmap\nCMapName currentdict /CMap defineresource pop\nend end\n",
   )
   let unicode = doc.add_object(raw_stream(@utf8.encode(cmap.to_string())))
-  let file = match self.file {
-    Some(id) => id
-    None => {
-      let id = doc.add_object(raw_stream(self.data, font=true))
-      self.file = Some(id)
-      id
-    }
-  }
-  let base = @syntax.PdfNameObject(name("FerryTrueType"))
+  let file = doc.add_object(raw_stream(program, font=true))
+  let cid_map = doc.add_object(raw_stream(Bytes::from_array(mapping)))
+  let base = @syntax.PdfNameObject(
+    name(
+      if self.subset {
+        subset_name(source, resource)
+      } else {
+        "FerryTrueType"
+      },
+    ),
+  )
   let descriptor = doc.add_object(
     PdfDictionary([
       (name("Type"), PdfNameObject(name("FontDescriptor"))),
@@ -154,8 +198,8 @@ fn Face::embed_labels(
       (name("Subtype"), PdfNameObject(name("CIDFontType2"))),
       (name("BaseFont"), base),
       (name("FontDescriptor"), PdfIndirect(descriptor)),
-      (name("CIDToGIDMap"), PdfNameObject(name("Identity"))),
-      (name("W"), PdfArray(widths)),
+      (name("CIDToGIDMap"), PdfIndirect(cid_map)),
+      (name("W"), PdfArray([PdfInteger(1), PdfArray(widths)])),
       (
         name("CIDSystemInfo"),
         PdfDictionary([
@@ -166,7 +210,8 @@ fn Face::embed_labels(
       ),
     ]),
   )
-  doc.add_object(
+  doc.add_object_given_number(
+    resource,
     PdfDictionary([
       (name("Type"), PdfNameObject(name("Font"))),
       (name("Subtype"), PdfNameObject(name("Type0"))),
@@ -202,7 +247,7 @@ fn Face::layout(
         used = 0
         continue
       }
-      guard self.glyphs.get(c.to_int()) is Some((id, w)) else {
+      guard self.glyphs.get(c.to_int()) is Some((_, w)) else {
         fail("missing glyph")
       }
       if (used + w).to_double() * size > 1000 * (width - 4) {
@@ -214,7 +259,7 @@ fn Face::layout(
         line = StringBuilder()
         used = 0
       }
-      line.write_string(hex4(id))
+      line.write_string(hex4(self.cid(c.to_int())))
       used += w
     }
     rows.push((line.to_string(), used))

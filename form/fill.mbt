@@ -66,6 +66,9 @@ pub fn Form::fill(
     write_value(doc, control, value, fit_text, face~)
     expected[key] = Some(value)
   }
+  if face is Some(f) {
+    f.finish(doc, self.original)
+  }
   self.deliver(doc, expected, complete)
 }
 

@@ -1,6 +1,6 @@
 # Verification record
 
-The core suite ran 69 tests per target with moon 0.1.20261023 and moonc 0.10.17+d971670cd. Wasm, Wasm-GC and JavaScript ran on Windows. Native ran under Ubuntu 22.04 in WSL with GCC. Each target passed `moon check`, `moon build` and `moon test` with `--deny-warn`. GCC issued warnings in C sources from async and pdflite. The local native run covers Linux only.
+At 82bf5f5 the core suite ran 69 tests per target with moon 0.1.20261023 and moonc 0.10.17+d971670cd. Wasm, Wasm-GC and JavaScript ran on Windows. Native ran under Ubuntu 22.04 in WSL with GCC. Each target passed `moon check`, `moon build` and `moon test` with `--deny-warn`. GCC issued warnings in C sources from async and pdflite. The local native run covers Linux only.
 
 ## Reproduce
 
@@ -23,6 +23,19 @@ The core tests include inherited values and flags, repeated widgets, cyclic fiel
 Local CLI checks used padded templates to exercise the 32 MiB PDF and 64 MiB aggregate batch limits. Each limit and one byte below it succeeded. One byte above it failed without publishing the destination. A valid batch then reused the rejected path.
 
 Poppler 26.09.0 opened the localized example. Corresponding PNGs from all three pages of the editable and flattened first record matched byte for byte. The selected shipping label, highlighted priority and two selected material rows were visually checked. The renderer reported missing optional local fonts Symbol and ArialUnicode. The example uses embedded Chinese glyphs. This comparison covers the authored template and tested renderer only.
+
+## Font size example
+
+A Windows Wasm CLI run repeated the first record of `samples/localized.csv` with Ma Shan Zheng. Times include process startup and file output. These single observations depend on the machine and font.
+
+| Records | Whole font at 82bf5f5 | Shared subset |
+| --- | --- | --- |
+| 1 | 5,875,028 bytes in 377 ms | 33,569 bytes in 169 ms |
+| 11 | 64,625,308 bytes in 2,424 ms | 369,259 bytes in 308 ms |
+| 12 | rejected at record 12 in 1,853 ms | 402,828 bytes in 335 ms |
+| 32 | rejected at record 12 in 1,203 ms | 1,074,208 bytes in 595 ms |
+
+Poppler reported a single embedded CID TrueType subset with a Unicode mapping. Each of the three pages rendered identically to the full-font first record at 110 dpi.
 
 ## Earlier checks
 

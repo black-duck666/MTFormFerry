@@ -54,6 +54,12 @@ async fn main {
   )
   let live = batch + "/0001.pdf"
   ignore(cli(["check", batch + "/0002.pdf"]))
+  let saved = @fs.read_file(live).binary()
+  assert_true(saved.find(b"/CIDToGIDMap") is Some(_))
+  assert_true(saved.find(b"/FontFile2") == saved.rev_find(b"/FontFile2"))
+  assert_true(saved.find(b"/FontFile2") is Some(_))
+  assert_true(saved.find(b"+FerryTrueType") is Some(_))
+  assert_true(saved.length().to_int64() < @fs.file_size(font))
   let fdf = dir + "/data.fdf"
   ignore(cli(["export-fdf", live, fdf]))
   ignore(cli(with_font + ["fill-fdf", template, fdf, retry]))
