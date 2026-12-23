@@ -18,6 +18,38 @@ fn box(
 }
 
 ///|
+/// The Form XObject applies its own Matrix when invoked by Do. Compute
+/// only its axis-aligned extent here, then map that extent onto Rect.
+fn transformed_bounds(
+  bounds : (Double, Double, Double, Double),
+  matrix : Array[Double],
+) -> (Double, Double, Double, Double) raise {
+  guard matrix is [a, b, c, d, e, f] && matrix.all(v => v.abs() <= 1.0e9) else {
+    fail("invalid appearance Matrix")
+  }
+  let det = a * d - b * c
+  let magnitude = (a.abs() + c.abs()) * (b.abs() + d.abs())
+  guard det.abs() > 1.0e-12 * magnitude else {
+    fail("degenerate appearance Matrix")
+  }
+  let (x, y, w, h) = bounds
+  let mut left = a * x + c * y + e
+  let mut bottom = b * x + d * y + f
+  let mut right = left
+  let mut top = bottom
+  for (u, v) in [(x + w, y), (x, y + h), (x + w, y + h)] {
+    let tx = a * u + c * v + e
+    let ty = b * u + d * v + f
+    left = if tx < left { tx } else { left }
+    right = if tx > right { tx } else { right }
+    bottom = if ty < bottom { ty } else { bottom }
+    top = if ty > top { ty } else { top }
+  }
+  guard right > left && top > bottom else { fail("collapsed transformed BBox") }
+  (left, bottom, right - left, top - bottom)
+}
+
+///|
 fn paint(
   doc : @pdf.PdfDocument,
   widget : @syntax.PdfObject,
@@ -53,19 +85,21 @@ fn paint(
     get(doc, d, "OC") is None else {
     fail("unsupported appearance type")
   }
-  if get(doc, d, "Matrix") is Some(m) {
-    guard m is PdfArray(a) && a.length() == 6 else { fail("invalid Matrix") }
-    for i, v in a {
-      guard number(v) == (if i == 0 || i == 3 { 1.0 } else { 0.0 }) else {
-        fail("nonidentity appearance Matrix")
-      }
-    }
-  }
   let (x, y, w, h) = box(doc, widget, "Rect")
-  let (u, v, bw, bh) = box(doc, d, "BBox")
+  let bounds = box(doc, d, "BBox")
+  let (u, v, bw, bh) = match get(doc, d, "Matrix") {
+    None => bounds
+    Some(PdfArray(a)) if a.length() == 6 =>
+      transformed_bounds(bounds, a.map(item => number(doc.direct(item))))
+    _ => fail("invalid appearance Matrix")
+  }
   let sx = w / bw
   let sy = h / bh
-  let args = [sx, sy, x - u * sx, y - v * sy].map(a => a.to_string())
+  let placement = [sx, sy, x - u * sx, y - v * sy]
+  guard placement.all(v => v.abs() <= 1.0e12) && sx > 0 && sy > 0 else {
+    fail("out-of-range appearance placement")
+  }
+  let args = placement.map(a => a.to_string())
   guard args.all(a => !a.contains("e") && !a.contains("E")) else {
     fail("unsupported placement precision")
   }
@@ -87,7 +121,16 @@ pub fn Form::flatten(self : Form) -> Bytes raise {
   }
   let pending : Map[Int32, String] = Map([])
   for c in self.controls {
-    ignore(self.checked_current(c))
+    if c.info.kind == Text && (c.flags & 4096) != 0 {
+      // Existing multiline appearances can have CR or CRLF stored in /V.
+      if inherited(doc, c.object, "V") is Some(value) {
+        ignore(read_text_value(value, true, existing_breaks=true)) catch {
+          e => fail(c.info.name + ": " + e.to_string())
+        }
+      }
+    } else {
+      ignore(self.checked_current(c))
+    }
     guard !c.widgets.is_empty() else { fail(c.info.name + ": no widget") }
     for (id, _) in c.widgets {
       guard !pending.contains(id) else { fail("shared widget") }

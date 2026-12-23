@@ -1,6 +1,6 @@
 # FormFerry · 笺舟
 
-[Flatten a completed form](docs/flatten.md) into a static copy with `flatten FILLED.pdf NEW.pdf`.
+[Flatten a completed form](docs/flatten.md) into a static copy with `flatten FILLED.pdf NEW.pdf`. Existing rotated and scaled appearance streams are placed using their transformed bounds.
 
 [Chinese forms](docs/unicode.md) support hierarchical field names, stored exports and visible labels. Try `moon run bin/formferry --target wasm -- schema samples/localized.pdf` without a font. Supply a static TrueType font to draw Han text or labels.
 

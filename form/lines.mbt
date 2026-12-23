@@ -61,12 +61,17 @@ fn aligned_x(
 }
 
 ///|
-fn read_text_value(obj : @syntax.PdfObject, multiline : Bool) -> String raise {
+fn read_text_value(
+  obj : @syntax.PdfObject,
+  multiline : Bool,
+  existing_breaks~ : Bool = false,
+) -> String raise {
   guard obj is PdfString(bytes) else { fail("text value must be a string") }
   if bytes.length() >= 2 && bytes[0] == 0xfe && bytes[1] == 0xff {
     let points = @pdf.pdf_codepoints_of_utf16be(bytes[2:])
     guard points.all(n => {
-      (n >= 32 && (n < 127 || n >= 160)) || (multiline && n == 10)
+      (n >= 32 && (n < 127 || n >= 160)) ||
+      (multiline && (n == 10 || (existing_breaks && n == 13)))
     }) else {
       fail("invalid control in UTF-16 text")
     }
@@ -75,7 +80,8 @@ fn read_text_value(obj : @syntax.PdfObject, multiline : Bool) -> String raise {
   guard bytes
     .iter()
     .all(c => {
-      (c.to_int() >= 32 && c.to_int() <= 126) || (multiline && c == b'\n')
+      (c.to_int() >= 32 && c.to_int() <= 126) ||
+      (multiline && (c == b'\n' || (existing_breaks && c == b'\r')))
     }) else {
     fail("unsupported text encoding")
   }

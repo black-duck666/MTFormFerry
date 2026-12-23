@@ -73,3 +73,99 @@ test "missing appearance and repeated widgets fail without spoiling a retry" {
     )
   }
 }
+
+///|
+test "four transformed corners cover rotation, reflection, translation and shear" {
+  let bounds = (2.0, 3.0, 20.0, 10.0)
+  assert_eq(
+    transformed_bounds(bounds, [0, 1, -1, 0, 30, -4]),
+    (17.0, -2.0, 10.0, 20.0),
+  )
+  assert_eq(
+    transformed_bounds(bounds, [-2, 0, 0, 3, 5, 6]),
+    (-39.0, 15.0, 40.0, 30.0),
+  )
+  assert_eq(
+    transformed_bounds(bounds, [1, 1, -1, 1, 0, 0]),
+    (-11.0, 5.0, 30.0, 30.0),
+  )
+  for matrix in [[1.0, 2, 2, 4, 0, 0], [0.0, 0, 0, 0, 0, 0], [1.0, 0, 0, 1, 2]] {
+    assert_true(
+      try {
+        ignore(transformed_bounds(bounds, matrix))
+        false
+      } catch {
+        _ => true
+      },
+    )
+  }
+}
+
+///|
+fn rotated_fixture(matrix : String) -> Form raise {
+  let doc = @pdf.pdf_read_document_from_bytes(fixture())
+  guard doc.direct(PdfIndirect(6)) is PdfStreamObject(s) else {
+    fail("missing widget stream")
+  }
+  let dict = s.dictionary
+    .add_dict_entry(
+      name("BBox"),
+      @syntax.pdf_parse_object_from_bytes(b"[2 3 22 13]"),
+    )
+    .add_dict_entry(
+      name("Matrix"),
+      @syntax.pdf_parse_object_from_bytes(@utf8.encode(matrix)),
+    )
+  doc.add_object_given_number(6, @syntax.pdf_stream(dict, s.data))
+  Form::open(@pdf.pdf_write_document(doc))
+}
+
+///|
+test "flatten positions rotated stream once and rejects singular or malformed matrices by field" {
+  let f = rotated_fixture("[0 1 -1 0 30 -4]")
+  let bytes = f.flatten()
+  let doc = @pdf.pdf_read_document_from_bytes(bytes)
+  guard get(doc, doc.direct(PdfIndirect(3)), "Contents")
+    is Some(PdfArray([_, last])) else {
+    fail("missing content")
+  }
+  assert_true(
+    @utf8.decode(doc.direct(last).stream_bytes()).contains(
+      "2 0 0 1 -14 22 cm /Ferry5 Do",
+    ),
+  )
+  for bad in ["[1 2 2 4 5 6]", "[1 0 2]", "[0 1 0 0 (x) 0]"] {
+    let rejected = rotated_fixture(bad)
+    assert_true(
+      try {
+        ignore(rejected.flatten())
+        false
+      } catch {
+        e => e.to_string().contains("approved")
+      },
+    )
+  }
+  assert_eq(f.flatten(), bytes)
+}
+
+///|
+test "existing multiline CR survives inspection for flattening only" {
+  let raw = @syntax.PdfString(b"a\rb\r\nc")
+  assert_eq(read_text_value(raw, true, existing_breaks=true), "a\rb\r\nc")
+  assert_true(
+    try {
+      ignore(read_text_value(raw, true))
+      false
+    } catch {
+      _ => true
+    },
+  )
+  assert_true(
+    try {
+      ignore(read_text_value(PdfString(b"a\tb"), true, existing_breaks=true))
+      false
+    } catch {
+      _ => true
+    },
+  )
+}
