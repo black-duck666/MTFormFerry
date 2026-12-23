@@ -17,14 +17,7 @@ pub fn Form::fill_batch(
     let bytes = self.fill(values, complete~, fit_text~) catch {
       e => fail("record \{i+1}: " + e.to_string())
     }
-    total += bytes.length().to_int64()
-    guard total <= 67108864L else { fail("batch output exceeds 64 MiB") }
-    let check = Form::open(bytes)
-    for key, value in values {
-      guard matches_value(value, check.value(key)) else {
-        fail("record \{i+1}: readback mismatch for " + key)
-      }
-    }
+    total = add_to_batch(total, bytes.length(), i + 1)
     result.push(bytes)
   }
   result

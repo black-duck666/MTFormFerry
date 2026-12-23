@@ -126,25 +126,5 @@ pub fn Form::reset(
     }
     expected[c.info.name] = value
   }
-  let bytes = @pdf.pdf_write_document_incremental_update(self.original, doc)
-  let check = Form::open(bytes)
-  for c in check.controls {
-    if !selected.contains(c.info.name) {
-      continue
-    }
-    let actual = check.checked_current(c)
-    let expected = expected[c.info.name]
-    let same = match expected {
-      Some(v) => matches_value(v, actual)
-      None => actual is None
-    }
-    guard same else { fail(c.info.name + ": reset readback mismatch") }
-  }
-  if complete {
-    let missing = check.missing_required()
-    guard missing.is_empty() else {
-      fail("missing required fields: " + missing.join(", "))
-    }
-  }
-  bytes
+  self.deliver(doc, expected, complete)
 }

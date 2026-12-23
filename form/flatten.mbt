@@ -176,7 +176,7 @@ pub fn Form::flatten(self : Form) -> Bytes raise {
     doc.root(),
     catalog.remove_dict_entry(name("AcroForm")),
   )
-  let bytes = @pdf.pdf_write_document_incremental_update(self.original, doc)
+  let bytes = self.revision(doc)
   let check = @pdf.pdf_read_document_from_bytes(bytes)
   guard get(check, check.catalog(), "AcroForm") is None &&
     check.page_reference_numbers() == pages else {

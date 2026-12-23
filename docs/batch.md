@@ -1,6 +1,6 @@
 # Batch fill
 
-`records_from_text(source)` reads a JSON array of named-value objects. `form.fill_batch(records)` produces independent PDFs in input order, reopening each result to verify assigned values. Any malformed record, unsupported field/value or layout failure aborts the whole operation and identifies the record. Limits are 1..32 records, the existing per-field limits and 64 MiB of combined encoded output.
+`records_from_text(source)` reads a JSON array of named-value objects. `form.fill_batch(records)` produces independent PDFs in input order, reopening each result to verify assigned values. Any malformed record, unsupported field/value or layout failure aborts the whole operation and identifies the record. Limits are 1..32 records, the existing per-field limits and 32 MiB per encoded PDF and 64 MiB of combined encoded output. Limits include the original revision and embedded fonts. A budget error identifies the first record that would exceed the limit. Split the batch or reduce the source file size.
 
 ```
 moon run samples/make_template.mbtx

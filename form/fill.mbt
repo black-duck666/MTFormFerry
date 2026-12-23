@@ -59,22 +59,14 @@ pub fn Form::fill(
       fail("unknown field: " + key)
     }
   }
+  let expected = Map([])
   for control in self.controls {
     let key = control.info.name
     guard values.get(key) is Some(value) else { continue }
-    let candidates = self.controls.filter(c => c.info.name == key)
-    guard candidates.length() == 1 else { fail("unknown field: " + key) }
-    let control = candidates[0]
     write_value(doc, control, value, fit_text, face~)
+    expected[key] = Some(value)
   }
-  let bytes = @pdf.pdf_write_document_incremental_update(self.original, doc)
-  if complete {
-    let missing = Form::open(bytes).missing_required()
-    guard missing.is_empty() else {
-      fail("missing required fields: " + missing.join(", "))
-    }
-  }
-  bytes
+  self.deliver(doc, expected, complete)
 }
 
 ///|

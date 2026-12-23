@@ -55,27 +55,5 @@ pub fn Form::lock(
   if !changed {
     return self.original
   }
-  let bytes = @pdf.pdf_write_document_incremental_update(self.original, doc)
-  let check = Form::open(bytes)
-  guard check.controls.length() == self.controls.length() else {
-    fail("lock changed field count")
-  }
-  for i, before in self.controls {
-    let after = check.controls[i]
-    guard before.info.name == after.info.name else {
-      fail("lock changed field order")
-    }
-    if selected.contains(before.info.name) {
-      guard after.info.read_only &&
-        @pdf.pdf_write_object(before.object.remove_dict_entry(name("Ff"))) ==
-        @pdf.pdf_write_object(after.object.remove_dict_entry(name("Ff"))) else {
-        fail(before.info.name + ": lock verification failed")
-      }
-    } else {
-      guard before.object == after.object else {
-        fail(before.info.name + ": unselected field changed")
-      }
-    }
-  }
-  bytes
+  self.deliver(doc, Map([]), complete, locked=selected)
 }
