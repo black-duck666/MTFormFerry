@@ -1,9 +1,6 @@
 ///|
 // Bounded CSV input profile for the form workflow, not a general CSV API.
-fn csv_rows(
-  source : String,
-  unicode~ : Bool = false,
-) -> Array[Array[String]] raise {
+fn csv_rows(source : String) -> Array[Array[String]] raise {
   let bytes = source.iter().map(c => c.to_int()).to_array()
   guard bytes.length() > 0 && @utf8.encode(source).length() <= 1048576 else {
     fail("CSV needs 1 byte to 1 MiB")
@@ -11,12 +8,9 @@ fn csv_rows(
   guard bytes
     .iter()
     .all(b => {
-      (b >= 32 && b <= 126) ||
-      (unicode && b >= 160 && b != 0xfeff) ||
-      b == 13 ||
-      b == 10
+      (b >= 32 && b <= 126) || (b >= 160 && b != 0xfeff) || b == 13 || b == 10
     }) else {
-    fail("CSV requires ASCII, with CR/LF record or quoted cell breaks")
+    fail("CSV contains a BOM or unsupported control character")
   }
   let rows = []
   let mut row : Array[String] = []
@@ -92,7 +86,7 @@ pub fn Form::records_from_csv(
   self : Form,
   source : String,
 ) -> Array[Map[String, Value]] raise {
-  let rows = csv_rows(source, unicode=self.font is Some(_))
+  let rows = csv_rows(source)
   let headers = rows[0]
   let seen : Map[String, Bool] = Map([])
   let controls = []
@@ -119,7 +113,14 @@ pub fn Form::records_from_csv(
     for col, c in controls {
       let s = cells[col]
       record[c.info.name] = match c.info.kind {
-        Text => Value::Text(s)
+        Text => {
+          guard self.font is Some(_) || s.iter().all(c => c.to_int() < 128) else {
+            fail(
+              "CSV record \{index}, \{c.info.name}: non-ASCII text requires a font",
+            )
+          }
+          Value::Text(s)
+        }
         Checkbox => {
           guard s == "true" || s == "false" else {
             fail(
@@ -130,7 +131,16 @@ pub fn Form::records_from_csv(
         }
         Radio | Dropdown | Listbox =>
           if c.info.kind == Listbox && (c.flags & 2097152) != 0 {
-            Selections(json_selections(@json.parse(s), c.info.name))
+            let selected = try {
+              let items = json_selections(@json.parse(s), c.info.name)
+              ignore(
+                selection_indices(c, dropdown_options(self.document, c), items),
+              )
+              items
+            } catch {
+              e => fail("CSV record \{index}, \{c.info.name}: " + e.to_string())
+            }
+            Selections(selected)
           } else {
             guard self.choices(c.info.name).contains(s) else {
               fail("CSV record \{index}, \{c.info.name}: unknown choice export")

@@ -16,8 +16,12 @@ moon run bin/formferry --target wasm -- fill samples/project.pdf samples/project
 
 Replace `wasm` with `native` on a supported native toolchain. The command checks current values by reopening the produced bytes before publishing the output. It rejects an existing output or sibling `.formferry-part`, including when the output names the input. Failed writes remove their own temporary file. A full OS/power-loss durability guarantee is not claimed.
 
-Open `_build/registration.pdf` in a PDF reader: all three strings and a tick must be visible. The controls remain interactive; unchanged page text and annotations remain. The original template is retained verbatim as the prefix of the incremental result. Try an unknown field, Chinese text, or an overlong URL: the command must fail without publishing an output. Run again with valid values and a fresh output path.
+Open `_build/registration.pdf` in a PDF reader: all three strings and a tick must be visible. The controls remain interactive; unchanged page text and annotations remain. The original template is retained verbatim as the prefix of the incremental result. Try an unknown field, Chinese text without a font, or an overlong URL: the command must fail without publishing an output. Run again with valid values and a fresh output path.
 
 The template includes multiline notes, Required project/owner fields, centered project and right-aligned owner text. `moon run samples/make_choices.mbtx` creates a three-page variant with decision radio widgets, a delivery dropdown, a priority list and a multi-select materials list. The second batch record selects Send, Express, High priority, README and API guide. Choice fields also define defaults for the [reset workflow](../docs/reset.md). These authored sample choices describe the demonstration, not an external approval.
 
 `samples/fit.json` uses the public URL of the template generator and four complete notes lines. Ordinary filling refuses the overflow; a trailing `--fit-text` enables bounded shrinking without truncation. Run `moon run samples/verify.mbtx wasm` to verify filling, fitting, JSON/CSV batches and default resets in one repeatable workflow.
+
+## Chinese field paths and labels
+
+Use [the localized example](../docs/unicode.md) with `localized.pdf`, `localized.csv` and `localized-reset.json`. To regenerate the template from `choices.pdf`, run `moon run samples/make_localized.mbtx`. The first record uses the stored export 快 for 快速配送. The reset restores the three choices under 申请 and preserves the full-width space in 李　明.

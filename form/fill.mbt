@@ -83,8 +83,8 @@ fn write_value(
     (Checkbox, Checked(b)) => checkbox(doc, control, b)
     (Text, Text(s)) => fill_text(doc, control, s, fit_text~, face~)
     (Radio, Selected(s)) => fill_radio(doc, control, s)
-    (Dropdown | Listbox, Selected(s)) => fill_dropdown(doc, control, s)
-    (Listbox, Selections(s)) => fill_multi(doc, control, s)
+    (Dropdown | Listbox, Selected(s)) => fill_dropdown(doc, control, s, face~)
+    (Listbox, Selections(s)) => fill_multi(doc, control, s, face~)
     _ => fail(key + ": unsupported field/value combination")
   }
 }

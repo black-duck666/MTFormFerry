@@ -1,6 +1,6 @@
 # Sources
 
-Chinese example tested with Ma Shan Zheng Regular, Copyright 2018 The Ma Shan Zheng Project Authors, SIL OFL 1.1, https://github.com/google/fonts/tree/main/ofl/mashanzheng (not redistributed). Sample values are illustrative.
+Chinese example tested with Ma Shan Zheng Regular, Copyright 2018 The Ma Shan Zheng Project Authors, SIL OFL 1.1, https://github.com/google/fonts/tree/main/ofl/mashanzheng (not redistributed). Sample values are illustrative. The localized PDF is generated from this project's choices.pdf by samples/make_localized.mbtx. Its Chinese field assignments, CSV, reset data and verification cases are project-authored under MIT.
 
 Comb semantics also refer to https://pdf-lib.js.org/docs/api/classes/pdftextfield#enablecombing (pdf-lib, MIT). FDF value exchange refers to Adobe's Forms overview and the Forms Data Format section of its PDF reference: https://opensource.adobe.com/dc-acrobat-sdk-docs/library/overview/Overview_Forms.html. The existing pdflite dependency supplies syntax/classic-xref IO; FDF workflow logic and tests are project-authored. No additional implementation or fixture code is copied.
 

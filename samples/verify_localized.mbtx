@@ -1,0 +1,82 @@
+----
+import {
+ "moonbitlang/async@0.22.5",
+ "moonbitlang/async@0.22.5/shell",
+ "moonbitlang/async@0.22.5/fs",
+ "moonbitlang/core/env",
+ "moonbitlang/core/json",
+}
+----
+
+///|
+async fn cli(args : Array[String], reject? : String) -> String {
+  let target = @env.args()[1]
+  let base = ["run", "--frozen", "bin/formferry", "--target", target, "--"]
+  let r = @shell.Cmd("moon", base + args).output()
+  let ok = match reject {
+    None => r.exit_code() == 0
+    Some(reason) =>
+      r.exit_code() != 0 && (r.stdout() + r.stderr()).contains(reason)
+  }
+  guard ok else { abort(args.join(" ") + "\n" + r.stdout() + r.stderr()) }
+  r.stdout()
+}
+
+///|
+async fn main {
+  guard @env.args() is [_, _, font] else {
+    abort("usage: moon run samples/verify_localized.mbtx wasm FONT.ttf")
+  }
+  let dir = @fs.tmpdir(prefix="formferry-zh-")
+  let template = "samples/localized.pdf"
+  let input = dir + "/input.json"
+  let retry = dir + "/restored.pdf"
+  let with_font = ["--font", font]
+  @fs.write_file(input, "{\"申请.配送\":{\"select\":\"快\"}}")
+  ignore(cli(["fill", template, input, retry], reject="申请.配送"))
+  assert_false(@fs.exists(retry))
+  @fs.write_file(input, "{\"项目\":\"测试\",\"负责人\":\"　\"}")
+  for op in ["validate-complete", "complete"] {
+    let args = with_font + [op, template, input]
+    if op == "complete" {
+      args.push(retry)
+    }
+    ignore(cli(args, reject="负责人"))
+    assert_false(@fs.exists(retry))
+    assert_false(@fs.exists(retry + ".formferry-part"))
+  }
+  let batch = dir + "/batch"
+  ignore(
+    cli(
+      with_font +
+      ["batch-csv-complete", template, "samples/localized.csv", batch],
+    ),
+  )
+  let live = batch + "/0001.pdf"
+  ignore(cli(["check", batch + "/0002.pdf"]))
+  let fdf = dir + "/data.fdf"
+  ignore(cli(["export-fdf", live, fdf]))
+  ignore(cli(with_font + ["fill-fdf", template, fdf, retry]))
+  assert_eq(@fs.read_file(live).binary(), @fs.read_file(retry).binary())
+  let defaults = dir + "/defaults.pdf"
+  ignore(
+    cli(with_font + ["reset", live, "samples/localized-reset.json", defaults]),
+  )
+  for
+    (file, shipping, priority, materials) in [
+      (live, "快", "急", ["说明", "接口"]),
+      (defaults, "普通", "常规", ["说明"]),
+    ] {
+    guard @json.parse(cli(["values", file])) is Object(row) else {
+      abort("expected JSON values")
+    }
+    assert_eq(row["负责人"], Json("李　明"))
+    assert_eq(row["申请.配送"], { "select": Json(shipping) })
+    assert_eq(row["申请.优先级"], { "select": Json(priority) })
+    assert_eq(row["申请.资料"], { "select": Json(materials) })
+  }
+  let flat = dir + "/static.pdf"
+  ignore(cli(["flatten", live, flat]))
+  ignore(cli(["fields", flat], reject="no AcroForm"))
+  println("Verified localized choices in " + dir)
+}

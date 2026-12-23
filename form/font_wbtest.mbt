@@ -39,7 +39,7 @@ test "use advance widths to wrap and reject missing glyphs" {
   let doc = @pdf.pdf_read_document_from_bytes(text_fixture())
   assert_true(
     try {
-      ignore(face.embed(doc, "中文"))
+      ignore(face.embed_labels(doc, ["中文"]))
       false
     } catch {
       _ => true

@@ -2,7 +2,7 @@
 
 [Flatten a completed form](docs/flatten.md) into a static copy with `flatten FILLED.pdf NEW.pdf`.
 
-[Chinese text](docs/unicode.md) supports mixed Han and ASCII with an explicit static TrueType font.
+[Chinese forms](docs/unicode.md) support hierarchical field names, stored exports and visible labels. Try `moon run bin/formferry --target wasm -- schema samples/localized.pdf` without a font. Supply a static TrueType font to draw Han text or labels.
 
 [Comb fields](docs/comb.md) fill fixed character cells for identifiers and reference codes, honoring MaxLen, alignment and optional fitting.
 
@@ -16,7 +16,7 @@
 
 [Template alignment](docs/alignment.md) preserves left, centered and right-aligned text, including inherited settings and each multiline row.
 
-[Optional text fitting](docs/fit.md) shrinks overflowing ASCII text down to a 6pt floor while retaining the exact value; the default still rejects overflow.
+[Optional text fitting](docs/fit.md) shrinks overflowing text down to a 6pt floor while retaining the exact value; the default still rejects overflow.
 
 [Reset to defaults](docs/reset.md) restores selected fields to PDF defaults or explicit empty states, regenerates appearances and verifies readback before publication.
 
@@ -34,9 +34,9 @@ Radio groups are supported through `Selected(export_name)` or JSON `{"answer":{"
 
 [Batch filling](docs/batch.md) accepts 1..32 JSON records, verifies every output and publishes a new directory only after the whole batch succeeds. No failed records are skipped.
 
-Fill existing PDF AcroForm controls from MoonBit. Checkboxes and radio groups select existing appearance states; plain ASCII text and dropdown labels get explicit Courier appearance streams. Saving appends an incremental update and retains the original bytes. Other controls remain untouched and cannot be filled.
+Fill existing PDF AcroForm controls from MoonBit. Checkboxes and radio groups select existing appearance states; ASCII-only appearances use Courier. Mixed Han and ASCII appearances use the supplied font. Saving appends an incremental update and retains the original bytes. Other controls remain untouched and cannot be filled.
 
-Import `black-duck666/formferry/form`. Open bytes with `Form::open`, inspect `fields()`, then call `fill({ "approved": Checked(true) })`. Each call returns new bytes; failures do not alter the input or the reusable Form. Unknown names, read-only fields, ambiguous checkbox appearances, XFA, signature fields and calculated forms fail explicitly. Field names currently require printable ASCII. Do not use with hostile inputs without host resource limits; dependency parsing occurs before form-tree limits.
+Import `black-duck666/formferry/form`. Open bytes with `Form::open`, inspect `fields()`, then call `fill({ "approved": Checked(true) })`. Each call returns new bytes; failures do not alter the input or the reusable Form. Unknown names, read-only fields, ambiguous checkbox appearances, XFA, signature fields and calculated forms fail explicitly. Use the exact path returned by `fields()`, for example `申请.配送`. The method `choice_options(name)` returns ordered (export, label) pairs for dropdowns and lists. Do not use with hostile inputs without host resource limits; dependency parsing occurs before form-tree limits.
 
 This is an AcroForm semantic layer over `moonbitlang/pdflite@0.4.1`, not a PDF renderer. No OCR, scanned-form detection, encryption, signatures, or JavaScript execution is implemented. A field value alone is insufficient: checkbox `/V` and every widget `/AS` must agree with existing `/AP` states.
 

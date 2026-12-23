@@ -2,7 +2,7 @@
 
 MultiSelect list fields accept `Selections(["README", "examples"])` or JSON `{"materials":{"select":["README","examples"]}}`. A single-choice list continues to require `Selected(export)`. Use `choices(name)` to discover option order. Arrays must contain distinct known exports in that order; the writer rejects duplicates, unknown exports and reversed ordering instead of silently sorting a caller's data.
 
-The writer synchronizes `/V`, ascending `/I`, `/TI = 0`, and highlights every selected row in every widget. All options must fit the full-list profile. Scrolling, sorted lists, arbitrary styles, Unicode and editable combos remain unsupported. A singleton selection roundtrips as `Selections([export])`; existing single-choice API and output remain unchanged.
+The writer synchronizes `/V`, ascending `/I`, `/TI = 0`, and highlights every selected row in every widget. All options must fit the full-list profile, including [Chinese labels](unicode.md) in unselected rows. Scrolling, sorted lists, arbitrary styles and editable combos remain unsupported. A singleton selection roundtrips as `Selections([export])`; existing single-choice API and output remain unchanged.
 
 `Selections([])` explicitly clears a multi-select list, removes `/V` and `/I` and draws no highlight. `value` then returns `None` and snapshots omit the absent value. Required completion refuses an empty selection. Clearing is rejected when a parent still supplies an inherited `/V`, because removing a local value would reveal that selection. Inputs are never silently dropped.
 

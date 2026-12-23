@@ -29,6 +29,7 @@ pub fn Field::to_repr(Self) -> @debug.Repr
 pub struct Form {
   // private fields
 }
+pub fn Form::choice_options(Self, String) -> Array[(String, String)] raise
 pub fn Form::choices(Self, String) -> Array[String] raise
 pub fn Form::fields(Self) -> Array[Field]
 pub fn Form::fill(Self, Map[String, Value], complete? : Bool, fit_text? : Bool) -> Bytes raise

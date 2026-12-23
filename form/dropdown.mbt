@@ -61,10 +61,26 @@ fn dropdown_options(
 }
 
 ///|
+/// Export values and their display labels in template order. Labels may repeat.
+pub fn Form::choice_options(
+  self : Form,
+  key : String,
+) -> Array[(String, String)] raise {
+  guard self.controls.filter(c => c.info.name == key) is [c] else {
+    fail("unknown field: " + key)
+  }
+  guard c.info.kind is (Dropdown | Listbox) else {
+    fail(key + ": expected dropdown or list box")
+  }
+  dropdown_options(self.document, c)
+}
+
+///|
 fn fill_dropdown(
   doc : @pdf.PdfDocument,
   c : Control,
   selected : String,
+  face~ : Face?,
 ) -> Unit raise {
   guard (c.flags & 2097152) == 0 else {
     fail(c.info.name + ": multi-select list requires Selections")
@@ -83,6 +99,7 @@ fn fill_dropdown(
     doc,
     c,
     options[index].1,
+    face~,
     stored_value=selected,
     choice=true,
     list_options=if c.info.kind == Listbox { options.map(p => p.1) } else { [] },

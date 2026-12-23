@@ -32,6 +32,7 @@ fn fill_multi(
   doc : @pdf.PdfDocument,
   c : Control,
   selected : Array[String],
+  face~ : Face?,
 ) -> Unit raise {
   guard c.info.kind == Listbox && (c.flags & 2097152) != 0 else {
     fail(c.info.name + ": Selections requires a multi-select list")
@@ -46,6 +47,7 @@ fn fill_multi(
     c,
     "",
     choice=true,
+    face~,
     list_options=options.map(p => p.1),
     list_indices=indices,
   )
@@ -58,7 +60,7 @@ fn fill_multi(
     field
     .add_dict_entry(
       name("V"),
-      PdfArray(selected.map(s => @syntax.PdfObject::PdfString(@utf8.encode(s)))),
+      PdfArray(selected.map(s => @syntax.PdfObject::PdfString(text_bytes(s)))),
     )
     .add_dict_entry(
       name("I"),

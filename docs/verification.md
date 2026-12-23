@@ -1,23 +1,31 @@
 # Verification record
 
-58 tests cover the current implementation, including Unicode exchange, font layout, CSV and widget flattening. The Chinese batch uses the OFL font in NOTICE.md. See [static delivery](flatten.md) for the three-page comparison.
+The core suite ran 69 tests per target with moon 0.1.20261023 and moonc 0.10.17+d971670cd. Wasm, Wasm-GC and JavaScript ran on Windows. Native ran under Ubuntu 22.04 in WSL with GCC. Each target passed `moon check`, `moon build` and `moon test` with `--deny-warn`. GCC issued warnings in C sources from async and pdflite. The local native run covers Linux only.
 
-The Comb, preflight, metadata, FDF and read-only slices bring the suite to 51 tests. Portable warning-denying checks/tests cover cell layout and sizing, ordered aggregate diagnostics and recovery, accurate labels/constraints, strict FDF round trips and malformed input, and value/appearance/flag preservation on locking. The file workflow verifies FDF import produces byte-identical PDF output from the same template, and locked fields refuse later updates without publishing a file. The Comb sample's third page was rendered with Poppler 26.09.0 and inspected: all eight reference characters occupy separate cells. FDF claims are restricted to the documented values-only subset; no third-party viewer certification is claimed.
+## Reproduce
 
-Local baseline: Windows, moon 0.1.20261023, moonc 0.10.17+d971670cd. Source was formatted, interfaces generated, and warning-denying checks/tests executed for Wasm, Wasm-GC and JavaScript. The local Windows machine lacks MSVC: native compilation with MinGW is not supported by this MoonBit runtime and was not reported as a native pass.
+Run `moon update`, `moon fmt --check`, `moon info` and `git diff --exit-code -- form/pkg.generated.mbti`. Choose a target from `wasm`, `wasm-gc`, `js` and `native` for each command below.
 
-The second commit's GitHub run https://github.com/black-duck666/MTFormFerry/actions/runs/40793347076 executed all six matrix jobs successfully, including native tests on Linux, macOS and Windows/MSVC. The initial run failed in installer setup because an invalid date-based archive name was supplied; the installer now selects the current stable compiler/core.
+```sh
+moon check --target wasm --deny-warn
+moon build --target wasm --deny-warn
+moon test --target wasm --deny-warn
+```
 
-The file workflow is exercised by `moon run samples/verify.mbtx wasm`. It generates a real one-page AcroForm, fills the repository metadata from `samples/project.json`, reopens all assigned values before saving, refuses overwriting an existing file, rejects an unknown field and non-ASCII input without publishing an output, then permits subsequent valid calls. CI executes this workflow for Wasm and native.
+The file CLI supports Wasm and native. Run `moon run samples/verify.mbtx wasm` for the [registration example](../samples/README.md). It exercises form generation, template metadata, fitting, Comb cells, JSON and CSV batches, FDF value exchange, reset, locking, flattening and recovery from invalid input. Existing outputs and failed batch destinations are checked explicitly.
 
-The generated `_build/registration.pdf` was independently opened with Poppler 26.09.0 (`pdfinfo`, `pdftotext`, `pdftoppm`) and its PNG was visually inspected. All three strings and the checkbox tick were visible, with original labels preserved. The renderer reported missing optional display fonts Symbol/ArialUnicode in its local font configuration; the document uses Courier and no affected glyphs. This one-template check is not a universal viewer compatibility claim.
+Run [the Chinese example](unicode.md) with the font listed in [NOTICE.md](../NOTICE.md). The localized CLI checks passed on Wasm and Linux native. The verification script tests refusal without the required font, whitespace-only Required text, batch delivery, byte-identical PDF regeneration from FDF, selective reset and removal of the interactive form. The template regenerated with the same SHA-256 digest on both systems.
 
-As a negative external-input check, the public PDF at https://pdf-lib.js.org/assets/dod_character.pdf was downloaded locally and passed to the `fields` command. Its field actions were explicitly rejected. It was not modified or redistributed, and is not evidence of supported complex-form handling.
+## Boundaries and rendering
 
-Tests cover checkbox on/off and multiple widgets, inherited read-only flags, cyclic trees, malformed inputs, text escaping and overflow, MaxLen, missing glyph rejection, unsupported flags, duplicate JSON keys/escaped aliases, readback, byte-prefix preservation, deterministic map order and recovery after rejection. Current scope and limitations are defined in `docs/scope.md`.
+The core tests include inherited values and flags, repeated widgets, cyclic field trees, duplicate keys, malformed UTF-16, same-named fields under different parents, repeated labels with distinct exports, missing glyphs, appearance sizing, selection order and deterministic output. [Scope](scope.md) describes the supported inputs.
 
-Radio exclusivity, dropdown export/display separation, multiline wrapping and whole-batch preparation brought the portable suite to 17 tests, including record order/isolation, invalid-second-record recovery and the 32-record boundary. CLI verification publishes two complete two-page records, refuses a repeated output directory and confirms an invalid second record publishes neither destination nor staging directory. The multiline sample and the second page with radio/dropdown values were independently rendered with Poppler; claims remain restricted to the documented profile and these samples.
+Local CLI checks used padded templates to exercise the 32 MiB PDF and 64 MiB aggregate batch limits. Each limit and one byte below it succeeded. One byte above it failed without publishing the destination. A valid batch then reused the rejected path.
 
-The value snapshot, completion, CSV and single-selection list slices bring the suite to 26 tests, passing locally on Wasm, Wasm-GC and JavaScript with warnings denied. Tests cover JSON value round trips, inherited required flags/values, draft compatibility, literal CSV whitespace/newlines/quotes, malformed records, limits, list highlights/indices and multi-widget updates. The CLI example now verifies JSON export, required completion failures and CSV whole-batch publication. A CSV-produced second page was rendered with Poppler 26.09.0: `High priority` is highlighted, other list labels remain visible, and the radio/dropdown choices remain correct. Native execution is reported from GitHub's six-job matrix, not inferred from a local type check.
+Poppler 26.09.0 opened the localized example. Corresponding PNGs from all three pages of the editable and flattened first record matched byte for byte. The selected shipping label, highlighted priority and two selected material rows were visually checked. The renderer reported missing optional local fonts Symbol and ArialUnicode. The example uses embedded Chinese glyphs. This comparison covers the authored template and tested renderer only.
 
-Alignment, bounded text fitting, multi-selection and reset workflows bring the suite to 39 tests. New checks cover inherited alignment and invalid Q, fixed-size output compatibility, largest fitting candidate and the 6pt floor, ordered choice arrays and clear/readback semantics, inherited/default values, default-type rejection, reset isolation and deterministic field-order output. Portable checks/tests deny warnings. The file workflow exercises real repository URLs, four-line notes, JSON and CSV multi-selection, default reset, overwrite refusal and failure without publication. Render review uses the aligned and fitted first page, selected rows on the third page, and default-reset second/third pages; this remains a check of the authored samples rather than a general compatibility claim.
+## Earlier checks
+
+An [earlier CI run](https://github.com/black-duck666/MTFormFerry/actions/runs/40793347076) executed all six matrix jobs including macOS and Windows native. That run predates the localized choices.
+
+The public [pdf-lib character sheet](https://pdf-lib.js.org/assets/dod_character.pdf) previously exercised refusal of unsupported field actions. It was neither modified nor redistributed. Earlier Poppler checks also covered the registration checkbox, fitted notes, separate reference-code cells and selection reset.

@@ -60,7 +60,10 @@ fn fill_text(
     ) else {
     fail(control.info.name + ": unsupported plain text flags")
   }
-  let unicode = !value.iter().all(c => c.to_int() < 128)
+  // A list draws every row, even when the requested selection is empty.
+  let list = control.info.kind == Listbox
+  let labels = if list { list_options } else { [value] }
+  let unicode = labels.any(s => s.iter().any(c => c.to_int() >= 128))
   guard value.length() <= 4096 &&
     value
     .iter()
@@ -105,8 +108,10 @@ fn fill_text(
     (name("BaseFont"), PdfNameObject(name("Courier"))),
   ])
   let font_number = if unicode {
-    guard face is Some(f) else { fail("missing font") }
-    f.embed(doc, value) catch {
+    guard face is Some(f) else {
+      fail(control.info.name + ": supply a TrueType font for Chinese labels")
+    }
+    f.embed_labels(doc, labels) catch {
       e => fail(control.info.name + ": " + e.to_string())
     }
   } else {
@@ -146,18 +151,37 @@ fn fill_text(
       fail(control.info.name + ": invalid widget dimensions")
     }
     let size = if height - 4.0 < 12.0 { height - 4.0 } else { 12.0 }
-    let drawing = if unicode {
-      guard face is Some(f) else { fail("missing font") }
-      f.layout(value, width, height, size, multiline, alignment, fit_text) catch {
-        e => fail(control.info.name + ": " + e.to_string())
-      }
-    } else if control.info.kind == Listbox {
+    let drawing = if list {
       let drawing = list_drawing(
-        list_options, list_indices, width, height, size,
+        list_options,
+        list_indices,
+        width,
+        height,
+        size,
+        if unicode {
+          face
+        } else {
+          None
+        },
       ) catch {
         e => fail(control.info.name + ": " + e.to_string())
       }
       drawing
+    } else if unicode {
+      guard face is Some(f) else {
+        fail(control.info.name + ": supply a TrueType font for Chinese labels")
+      }
+      f.layout(
+        value,
+        width,
+        height,
+        size,
+        multiline,
+        alignment,
+        fit_text && !choice,
+      ) catch {
+        e => fail(control.info.name + ": " + e.to_string())
+      }
     } else {
       let (size, operators) = try {
         if comb {

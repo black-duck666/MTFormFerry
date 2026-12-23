@@ -78,35 +78,41 @@ fn raw_stream(data : Bytes, font~ : Bool = false) -> @syntax.PdfObject {
 }
 
 ///|
-fn Face::embed(self : Face, doc : @pdf.PdfDocument, s : String) -> Int32 raise {
+fn Face::embed_labels(
+  self : Face,
+  doc : @pdf.PdfDocument,
+  labels : Array[String],
+) -> Int32 raise {
   let codes : Map[Int32, Int32] = Map([])
   let widths : Array[@syntax.PdfObject] = []
-  for c in s {
-    if c == '\n' {
-      continue
+  for s in labels {
+    for c in s {
+      if c == '\n' {
+        continue
+      }
+      let n = c.to_int()
+      guard (n >= 32 && n <= 126) ||
+        (n >= 0x3000 && n <= 0x303f) ||
+        (n >= 0x3400 && n <= 0x9fff) ||
+        (n >= 0xff01 && n <= 0xff60) ||
+        (
+          n >= 0x2000 &&
+          n <= 0x206f &&
+          (n == 0x2014 || n == 0x2026 || (n >= 0x2018 && n <= 0x201d))
+        ) else {
+        fail("unsupported script or character " + c.to_string())
+      }
+      guard self.glyphs.get(n) is Some((id, w)) && w > 0 else {
+        fail("missing glyph " + c.to_string())
+      }
+      if codes.get(id) is Some(old) {
+        guard old == n else { fail("ambiguous glyph mapping") }
+        continue
+      }
+      codes[id] = n
+      widths.push(PdfInteger(id))
+      widths.push(PdfArray([PdfInteger(w)]))
     }
-    let n = c.to_int()
-    guard (n >= 32 && n <= 126) ||
-      (n >= 0x3000 && n <= 0x303f) ||
-      (n >= 0x3400 && n <= 0x9fff) ||
-      (n >= 0xff01 && n <= 0xff60) ||
-      (
-        n >= 0x2000 &&
-        n <= 0x206f &&
-        (n == 0x2014 || n == 0x2026 || (n >= 0x2018 && n <= 0x201d))
-      ) else {
-      fail("unsupported script or character " + c.to_string())
-    }
-    guard self.glyphs.get(n) is Some((id, w)) && w > 0 else {
-      fail("missing glyph " + c.to_string())
-    }
-    if codes.get(id) is Some(old) {
-      guard old == n else { fail("ambiguous glyph mapping") }
-      continue
-    }
-    codes[id] = n
-    widths.push(PdfInteger(id))
-    widths.push(PdfArray([PdfInteger(w)]))
   }
   let cmap = StringBuilder()
   cmap.write_string(

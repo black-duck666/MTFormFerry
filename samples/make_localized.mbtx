@@ -1,0 +1,100 @@
+----
+import {
+ "moonbitlang/async@0.22.5",
+ "moonbitlang/async@0.22.5/fs",
+ "moonbitlang/pdflite@0.4.1" @pdf,
+ "moonbitlang/pdflite@0.4.1/syntax" @syntax,
+ "moonbitlang/pdflite@0.4.1/core" @core,
+ "moonbitlang/core/encoding/utf8",
+}
+----
+
+///|
+fn n(s : String) -> @core.PdfName {
+  @core.pdf_name_of_bytes(@utf8.encode("/" + s))
+}
+
+///|
+fn u(s : String) -> @syntax.PdfObject raise {
+  PdfString(
+    @pdf.pdf_utf16be_of_codepoints(s.iter().map(c => c.to_int()).to_array()),
+  )
+}
+
+///|
+async fn main {
+  let d = @pdf.pdf_read_document_from_bytes(
+    @fs.read_file("samples/choices.pdf").binary(),
+  )
+  for
+    (id, key) in [
+      (5, "项目"),
+      (6, "负责人"),
+      (7, "网址"),
+      (8, "确认"),
+      (13, "备注"),
+      (16, "决定"),
+      (24, "编号"),
+    ] {
+    d.add_object_given_number(
+      id,
+      d.direct(PdfIndirect(id)).add_dict_entry(n("T"), u(key)),
+    )
+  }
+  for
+    (id, key, options) in [
+      (19, "配送", [("普通", "普通配送"), ("快", "快速配送")]),
+      (
+        20,
+        "优先级",
+        [("常规", "普通"), ("急", "紧急"), ("缓", "稍后")],
+      ),
+      (
+        23,
+        "资料",
+        [
+          ("说明", "使用说明"),
+          ("示例", "代码示例"),
+          ("接口", "接口文档"),
+        ],
+      ),
+    ] {
+    let opts = options.map(pair => {
+      @syntax.PdfObject::PdfArray([u(pair.0), u(pair.1)])
+    })
+    let first = u(options[0].0)
+    let field = d
+      .direct(PdfIndirect(id))
+      .add_dict_entry(n("Parent"), PdfIndirect(25))
+      .add_dict_entry(n("T"), u(key))
+      .add_dict_entry(n("Opt"), PdfArray(opts))
+      .add_dict_entry(n("DV"), if id == 23 { PdfArray([first]) } else { first })
+    d.add_object_given_number(id, field)
+  }
+  d.add_object_given_number(
+    25,
+    PdfDictionary([
+      (n("T"), u("申请")),
+      (n("Kids"), PdfArray([PdfIndirect(19), PdfIndirect(20), PdfIndirect(23)])),
+    ]),
+  )
+  d.add_object_given_number(
+    4,
+    d
+    .direct(PdfIndirect(4))
+    .add_dict_entry(
+      n("Fields"),
+      PdfArray([
+        PdfIndirect(5),
+        PdfIndirect(6),
+        PdfIndirect(7),
+        PdfIndirect(8),
+        PdfIndirect(13),
+        PdfIndirect(16),
+        PdfIndirect(25),
+        PdfIndirect(24),
+      ]),
+    ),
+  )
+  @fs.write_file("samples/localized.pdf", @pdf.pdf_write_document(d))
+}

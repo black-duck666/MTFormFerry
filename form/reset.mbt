@@ -39,7 +39,11 @@ fn reset_value(doc : @pdf.PdfDocument, c : Control) -> Value? raise {
 }
 
 ///|
-fn clear_control(doc : @pdf.PdfDocument, c : Control) -> Unit raise {
+fn clear_control(
+  doc : @pdf.PdfDocument,
+  c : Control,
+  face~ : Face?,
+) -> Unit raise {
   if c.info.kind == Radio {
     let states = radio_states(doc, c)
     doc.add_object_given_number(
@@ -66,6 +70,7 @@ fn clear_control(doc : @pdf.PdfDocument, c : Control) -> Unit raise {
       c,
       "",
       choice=true,
+      face~,
       list_options=if c.info.kind == Listbox {
         options.map(p => p.1)
       } else {
@@ -122,7 +127,7 @@ pub fn Form::reset(
     }
     match value {
       Some(v) => write_value(doc, c, v, fit_text, face~)
-      None => clear_control(doc, c)
+      None => clear_control(doc, c, face~)
     }
     expected[c.info.name] = value
   }

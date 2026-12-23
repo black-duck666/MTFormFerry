@@ -42,9 +42,7 @@ fn fdf_tree(
   let result = []
   for key, group in groups {
     let direct = group.filter(e => e.0.length() == 1)
-    let field = @syntax.PdfDictionary([
-      (name("T"), PdfString(@utf8.encode(key))),
-    ])
+    let field = @syntax.PdfDictionary([(name("T"), PdfString(text_bytes(key)))])
     if !direct.is_empty() {
       guard group.length() == 1 else {
         fail("FDF ambiguous leaf/group name: " + key)
@@ -79,7 +77,7 @@ pub fn Form::values_fdf(self : Form) -> Bytes raise {
           }
         Checked(_) => inherited(self.document, c.object, "V").unwrap()
         Selections(s) =>
-          PdfArray(s.map(v => @syntax.PdfObject::PdfString(@utf8.encode(v))))
+          PdfArray(s.map(v => @syntax.PdfObject::PdfString(text_bytes(v))))
       }
       entries.push(
         (c.info.name.split(".").map(v => v.to_owned()).to_array(), value),
@@ -125,7 +123,9 @@ fn Form::fdf_fields(
     fdf_dictionary(doc, field, ["T", "V", "Kids"])
     guard get(doc, field, "T") is Some(t) else { fail("FDF field has no name") }
     let part = text(t)
-    guard !part.is_empty() else { fail("FDF empty field name") }
+    guard part.split(".").all(segment => !segment.is_empty()) else {
+      fail("invalid FDF path")
+    }
     let key = if prefix.is_empty() { part } else { prefix + "." + part }
     match get(doc, field, "Kids") {
       Some(PdfArray(children)) => {

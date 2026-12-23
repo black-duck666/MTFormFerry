@@ -56,11 +56,16 @@ fn get(
 
 ///|
 fn text(obj : @syntax.PdfObject) -> String raise {
-  guard obj is PdfString(b) else { fail("field name must be a PDF string") }
-  guard b.iter().all(c => c.to_int() >= 32 && c.to_int() < 127) else {
-    fail("field names currently require printable ASCII")
+  read_text_value(obj, false)
+}
+
+///|
+fn field_part(obj : @syntax.PdfObject) -> String raise {
+  let part = text(obj)
+  guard !part.is_empty() && !part.contains(".") else {
+    fail("invalid partial field name")
   }
-  @utf8.decode(b)
+  part
 }
 
 ///|
@@ -99,10 +104,7 @@ fn scan(
   let own_name = get(doc, obj, "T")
   let full = match own_name {
     Some(t) => {
-      let part = text(t)
-      guard !part.is_empty() && !part.contains(".") else {
-        fail("invalid partial field name")
-      }
+      let part = field_part(t)
       if prefix.is_empty() {
         part
       } else {

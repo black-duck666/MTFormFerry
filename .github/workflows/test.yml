@@ -46,10 +46,11 @@ jobs:
       - run: moon version --all
       - run: moon update
       - run: moon fmt --check
-      - run: moon fmt --check verify.mbtx samples/make_template.mbtx samples/make_choices.mbtx samples/verify.mbtx
+      - run: moon fmt --check verify.mbtx samples/make_template.mbtx samples/make_choices.mbtx samples/make_localized.mbtx samples/verify.mbtx samples/verify_localized.mbtx
       - run: moon info
       - run: git diff --exit-code
       - run: moon check --target ${{ matrix.target }} --deny-warn
+      - run: moon build --target ${{ matrix.target }} --deny-warn
       - run: moon test --target ${{ matrix.target }} --deny-warn
       - if: matrix.target == 'wasm' || matrix.target == 'native'
         run: moon run samples/verify.mbtx ${{ matrix.target }}
@@ -61,3 +62,6 @@ jobs:
           moon run bin/formferry --target wasm -- --font sample.ttf validate-complete samples/project.pdf samples/zh.json
           moon run bin/formferry --target wasm -- --font sample.ttf batch-csv-complete samples/choices.pdf samples/zh.csv filled
           moon run bin/formferry --target wasm -- flatten filled/0001.pdf archive.pdf
+          moon run samples/make_localized.mbtx
+          git diff --exit-code -- samples/localized.pdf
+          moon run samples/verify_localized.mbtx wasm sample.ttf
