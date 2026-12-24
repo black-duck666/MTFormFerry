@@ -7,7 +7,7 @@ async fn main {
     }
     guard [
       "fill", "complete", "batch", "batch-complete", "batch-csv", "batch-csv-complete",
-      "validate", "validate-complete", "reset", "fill-fdf",
+      "validate", "validate-complete", "reset", "fill-fdf", "batch-pairs", "batch-csv-pairs",
     ].contains(all[3]) else {
       fail("--font requires a filling, validation or reset command")
     }
@@ -27,6 +27,8 @@ async fn main {
       | "batch-complete"
       | "batch-csv"
       | "batch-csv-complete"
+      | "batch-pairs"
+      | "batch-csv-pairs"
       | "reset"
       | "validate"
       | "validate-complete"
@@ -154,6 +156,16 @@ async fn main {
       }
       println("all Required fields satisfy the FormFerry completion policy")
     }
+    [_, "batch-pairs" | "batch-csv-pairs", input, data, output] =>
+      batch(
+        input,
+        data,
+        output,
+        font?,
+        csv=args[1] == "batch-csv-pairs",
+        pairs=true,
+        fit_text~,
+      )
     [_, "batch" | "batch-complete", input, data, output] =>
       batch(
         input,

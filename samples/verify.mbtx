@@ -96,5 +96,43 @@ async fn main {
   command(base + ["batch-csv","samples/project.pdf",bad,bad_csv],false)
   assert_false(@fs.exists(bad_csv))
   assert_false(@fs.exists(bad_csv+".formferry-part"))
+  let packet = dir + "/paired"
+  let valid = "{\"project\":\"FormFerry\",\"owner\":\"Ada\",\"source\":\"local\",\"notes\":\"Ready\",\"approved\":true}"
+  for pos in 0..<3 {
+    let rows = Array::make(3, valid)
+    for (invalid,field) in [
+      ("{\"project\":\"FormFerry\",\"owner\":\" \"}", "owner"),
+      ("{\"project\":\"FormFerry\",\"owner\":\"Ada\"}", "source"),
+    ] {
+      rows[pos] = invalid
+      @fs.write_file(bad, "[" + rows.join(",") + "]")
+      let r = @shell.Cmd("moon", base + ["batch-pairs","samples/project.pdf",bad,packet]).output()
+      let error = r.stderr() + r.stdout()
+      assert_true(r.exit_code() != 0)
+      assert_true(error.contains("record " + (pos+1).to_string()) && error.contains(field))
+      assert_false(@fs.exists(packet))
+      assert_false(@fs.exists(packet + ".formferry-part"))
+    }
+  }
+  @fs.write_file(bad, "[" + valid + "," + valid + "]")
+  let publish = base + ["batch-pairs","samples/project.pdf",bad,packet]
+  let stage = packet + ".formferry-part"
+  @fs.mkdir(stage, allow_exist=false)
+  @fs.write_file(stage + "/keep", "existing")
+  command(publish, false)
+  assert_eq(@fs.read_file(stage + "/keep").binary(), b"existing")
+  @fs.remove(stage + "/keep")
+  @fs.rmdir(stage)
+  command(publish, true)
+  let names = @fs.readdir(packet)
+  assert_eq(names.length(), 4)
+  for expected in ["0001-static.pdf", "0001.pdf", "0002-static.pdf", "0002.pdf"] {
+    assert_true(names.contains(expected))
+  }
+  let before = @fs.read_file(packet + "/0001-static.pdf").binary()
+  command(publish, false)
+  assert_eq(@fs.read_file(packet + "/0001-static.pdf").binary(),before)
+  command(base + ["check",packet + "/0001.pdf"], true)
+  command(base + ["fields",packet + "/0002-static.pdf"], false)
   println("CLI verified; result: " + output)
 }

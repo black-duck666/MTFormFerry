@@ -61,9 +61,20 @@ fn checked_json(source : String) -> Json raise {
   let parsed = @json.parse(source)
   let bytes = @utf8.encode(source)
   let scopes : Array[Map[String, Bool]] = []
+  let mut record = 1
+  let mut arrays = 0
   let mut i = 0
   while i < bytes.length() {
     if bytes[i] != b'"' {
+      if bytes[i] == b'[' {
+        arrays += 1
+      }
+      if bytes[i] == b']' {
+        arrays -= 1
+      }
+      if bytes[i] == b',' && arrays == 1 && scopes.is_empty() {
+        record += 1
+      }
       if bytes[i] == b'{' {
         scopes.push(Map([]))
       }
@@ -93,7 +104,14 @@ fn checked_json(source : String) -> Json raise {
       }
       guard !scopes.is_empty() else { fail("JSON key outside object") }
       let seen = scopes[scopes.length() - 1]
-      guard !seen.contains(key) else { fail("duplicate field: " + key) }
+      guard !seen.contains(key) else {
+        let prefix = if parsed is Array(_) {
+          "record " + record.to_string() + ": "
+        } else {
+          ""
+        }
+        fail(prefix + "duplicate field: " + key)
+      }
       seen[key] = true
     }
   }

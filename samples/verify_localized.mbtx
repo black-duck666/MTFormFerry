@@ -84,5 +84,24 @@ async fn main {
   let flat = dir + "/static.pdf"
   ignore(cli(["flatten", live, flat]))
   ignore(cli(["fields", flat], reject="no AcroForm"))
+  let pairs = dir + "/pairs"
+  ignore(
+    cli(
+      with_font + ["batch-csv-pairs", template, "samples/localized.csv", pairs],
+    ),
+  )
+  for stem in ["0001", "0002"] {
+    let editable = batch + "/" + stem + ".pdf"
+    let reference = dir + "/" + stem + ".pdf"
+    ignore(cli(["flatten", editable, reference]))
+    assert_eq(
+      @fs.read_file(pairs + "/" + stem + ".pdf").binary(),
+      @fs.read_file(editable).binary(),
+    )
+    assert_eq(
+      @fs.read_file(pairs + "/" + stem + "-static.pdf").binary(),
+      @fs.read_file(reference).binary(),
+    )
+  }
   println("Verified localized choices in " + dir)
 }

@@ -32,6 +32,8 @@ Radio groups are supported through `Selected(export_name)` or JSON `{"answer":{"
 
 [Multiline text](docs/multiline.md) accepts explicit LF newlines on Multiline fields, preserves the stored value, measures hard wrapping and refuses vertical overflow. Single-line behavior remains unchanged.
 
+[Paired delivery](docs/batch.md#editable-and-static-pairs) produces a completed interactive PDF and a static copy for every JSON or CSV record. Use `form.deliver_batch(records)`, `batch-pairs` or `batch-csv-pairs`.
+
 [Batch filling](docs/batch.md) accepts 1..32 JSON records, verifies every output and publishes a new directory only after the whole batch succeeds. No failed records are skipped.
 
 Fill existing PDF AcroForm controls from MoonBit. Checkboxes and radio groups select existing appearance states; ASCII-only appearances use Courier. Mixed Han and ASCII appearances use the supplied font. Saving appends an incremental update and retains the original bytes. Other controls remain untouched and cannot be filled.

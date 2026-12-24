@@ -11,3 +11,15 @@ moon run bin/formferry --target wasm -- batch samples/choices.pdf samples/batch.
 The directory must not already exist. Outputs are `0001.pdf`, `0002.pdf`, etc. All records are prepared before disk output. The CLI exclusively creates a sibling `.formferry-part` directory, synchronizes and closes each file, then renames the directory without replacement. Errors clean up only the files created by this invocation. Existing destinations/staging directories are not removed. This provides publication isolation, not a claimed guarantee against power loss.
 
 Use this for registration packets, maintenance records or repeated application forms. It is not CSV guessing, mail delivery, arbitrary template generation or a PDF merge operation. Run `moon run samples/verify.mbtx wasm` for an end-to-end batch success/overwrite/rejected-record check; native CI runs the same workflow.
+
+## Editable and static pairs
+
+Use `form.deliver_batch(records, fit_text=true)` for completed submissions. Each returned `Delivery` contains a one-based `record`, the verified `editable` PDF and its `flattened` bytes. Fitting defaults to off. The static copy is derived from that exact editable revision and retains its history. The 64 MiB batch budget counts both copies. Each PDF is limited to 32 MiB.
+
+```sh
+moon run bin/formferry --target wasm -- --font MaShanZheng-Regular.ttf batch-csv-pairs samples/localized.pdf samples/localized.csv _build/submissions
+```
+
+Get the font from [the Chinese example](unicode.md). Each record produces matching names such as `0001.pdf` and `0001-static.pdf`. For a JSON array run `batch-pairs INPUT.pdf RECORDS.json NEW_DIRECTORY`. Both commands accept a trailing `--fit-text`. Existing batch commands retain their single-copy behavior.
+
+Every Required field must be complete. Optional controls without a saved appearance must also receive a value before flattening, even if just an empty text string. If any record fails, the caller receives an error and no directory is published. A diagnostic such as `record 2, static` identifies where flattening failed. Correct that field and retry the same destination. Existing output or staging directories are refused.
