@@ -1,0 +1,70 @@
+----
+import {
+  "moonbitlang/async@0.22.9/fs",
+  "moonbitlang/async@0.22.9/shell",
+  "moonbitlang/core/env",
+}
+----
+
+///|
+async fn run(tool : String, args : Array[String]) -> String {
+  let r = @shell.Cmd(tool, args).output()
+  guard r.exit_code() == 0 else {
+    abort(tool + " " + args.join(" ") + "\n" + r.stderr())
+  }
+  r.stdout()
+}
+
+///|
+async fn main {
+  guard @env.args() is [_, font] else {
+    abort("usage: moon run samples/verify_print.mbtx FONT.ttf")
+  }
+  let dir = @fs.tmpdir(prefix="formferry-print-")
+  println("Print artifacts: " + dir)
+  ignore(
+    run("moon", [
+      "run",
+      "bin/formferry",
+      "--target",
+      "wasm",
+      "--",
+      "--font",
+      font,
+      "batch-csv-pairs",
+      "samples/choices.pdf",
+      "samples/zh.csv",
+      dir + "/pairs",
+    ]),
+  )
+  for
+    (id, owner, street) in [
+      ("0001", "李明", "张江路"),
+      ("0002", "王林", "北京"),
+    ] {
+    for suffix in ["", "-static"] {
+      let stem = id + suffix
+      let printed = dir + "/" + stem + ".pdf"
+      // The Cairo PDF surface uses print visibility, unlike a screen preview.
+      ignore(
+        run("pdftocairo", ["-pdf", dir + "/pairs/" + stem + ".pdf", printed]),
+      )
+      let text = run("pdftotext", ["-layout", "-enc", "UTF-8", printed, "-"])
+      guard text.contains(owner) &&
+        text.contains(street) &&
+        text.contains("Record code") else {
+        abort(stem + ": missing printed values or page labels")
+      }
+      ignore(run("pdftoppm", ["-r", "96", printed, dir + "/" + stem]))
+    }
+    for page in 1..<4 {
+      let tail = "-" + page.to_string() + ".ppm"
+      let work = @fs.read_file(dir + "/" + id + tail).binary()
+      let archive = @fs.read_file(dir + "/" + id + "-static" + tail).binary()
+      guard work == archive else {
+        abort(id + ": print mismatch on page " + page.to_string())
+      }
+    }
+  }
+  println("Verified two print pairs across six pages")
+}

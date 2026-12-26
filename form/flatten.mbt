@@ -111,6 +111,11 @@ fn paint(
 
 ///|
 pub fn Form::flatten(self : Form) -> Bytes raise {
+  self.render_static(require_print=false)
+}
+
+///|
+fn Form::render_static(self : Form, require_print~ : Bool) -> Bytes raise {
   let doc = @pdf.pdf_read_document_from_bytes(self.original)
   let catalog = doc.catalog()
   guard get(doc, catalog, "StructTreeRoot") is None &&
@@ -165,6 +170,18 @@ pub fn Form::flatten(self : Form) -> Bytes raise {
         fail("orphan or repeated widget")
       }
       pending.remove(wid)
+      // An annotation can be visible on screen but omitted by the print renderer.
+      if require_print {
+        guard get(doc, widget, "F") is Some(PdfInteger(flags)) &&
+          (flags & 4) != 0 else {
+          fail(
+            field +
+            ": widget " +
+            wid.to_string() +
+            " is not printable; enable Print in the template or deliver a static copy only",
+          )
+        }
+      }
       let mut key = "Ferry" + wid.to_string()
       while objects.lookup_immediate(name(key)) is Some(_) {
         key += "X"

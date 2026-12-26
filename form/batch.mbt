@@ -27,7 +27,7 @@ pub fn Form::deliver_batch(
       e => fail("record \{record}, editable: " + e.to_string())
     }
     total = add_to_batch(total, editable.length(), record)
-    let flattened = Form::open(editable).flatten() catch {
+    let flattened = Form::open(editable).render_static(require_print=true) catch {
       e => fail("record \{record}, static: " + e.to_string())
     }
     total = add_to_batch(total, flattened.length(), record)

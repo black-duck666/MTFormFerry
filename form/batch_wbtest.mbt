@@ -64,6 +64,38 @@ test "batch refuses empty, oversized, malformed and duplicate-key records" {
 }
 
 ///|
+test "paired printing checks every widget without rewriting template flags" {
+  let row : Map[String, Value] = { "customer": Text("Ada") }
+  for flag in [None, Some(0), Some(128), Some(132)] {
+    let doc = @pdf.pdf_read_document_from_bytes(text_fixture())
+    let widget = doc.direct(PdfIndirect(8))
+    let updated = match flag {
+      None => widget.remove_dict_entry(name("F"))
+      Some(n) => widget.add_dict_entry(name("F"), PdfInteger(n))
+    }
+    doc.add_object_given_number(8, updated)
+    let form = Form::open(@pdf.pdf_write_document(doc))
+    let single = form.fill(row, complete=true)
+    ignore(Form::open(single).flatten())
+    if flag == Some(132) {
+      assert_eq(form.deliver_batch([row])[0].editable, single)
+    } else {
+      assert_true(
+        try {
+          ignore(form.deliver_batch([row]))
+          false
+        } catch {
+          e =>
+            e.to_string().contains("record 1, static:") &&
+            e.to_string().contains("customer: widget 8 is not printable")
+        },
+      )
+      assert_eq(form.fill(row, complete=true), single)
+    }
+  }
+}
+
+///|
 test "pair each completed record with a deterministic static copy of exactly that revision" {
   let form = Form::open(text_fixture())
   let rows = records_from_text(

@@ -4,6 +4,7 @@ fn text_fixture() -> Bytes raise {
   let obj = @syntax.PdfDictionary([
     (name("Type"), PdfNameObject(name("Annot"))),
     (name("Subtype"), PdfNameObject(name("Widget"))),
+    (name("F"), PdfInteger(4)),
     (name("FT"), PdfNameObject(name("Tx"))),
     (name("T"), PdfString(b"customer")),
     (

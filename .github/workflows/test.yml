@@ -46,7 +46,7 @@ jobs:
       - run: moon version --all
       - run: moon update
       - run: moon fmt --check
-      - run: moon fmt --check verify.mbtx samples/make_template.mbtx samples/make_choices.mbtx samples/make_localized.mbtx samples/verify.mbtx samples/verify_localized.mbtx
+      - run: moon fmt --check verify.mbtx samples/make_template.mbtx samples/make_choices.mbtx samples/make_localized.mbtx samples/verify.mbtx samples/verify_localized.mbtx samples/verify_print.mbtx
       - run: moon info
       - run: git diff --exit-code
       - run: moon check --target ${{ matrix.target }} --deny-warn
@@ -65,3 +65,6 @@ jobs:
           moon run samples/make_localized.mbtx
           git diff --exit-code -- samples/localized.pdf
           moon run samples/verify_localized.mbtx wasm sample.ttf
+          sudo apt-get update -qq
+          sudo apt-get install -y poppler-utils
+          moon run samples/verify_print.mbtx sample.ttf

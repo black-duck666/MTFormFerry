@@ -3,7 +3,7 @@ fn fixture() -> Bytes {
   let objects = [
     "<< /Type /Catalog /Pages 2 0 R /AcroForm 4 0 R >>", "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
     "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 200] /Annots [5 0 R] >>", "<< /Fields [5 0 R] >>",
-    "<< /Type /Annot /Subtype /Widget /FT /Btn /T (approved) /Rect [20 20 40 40] /V /Off /AS /Off /AP << /N << /Off 6 0 R /Yes 7 0 R >> >> >>",
+    "<< /Type /Annot /Subtype /Widget /F 4 /FT /Btn /T (approved) /Rect [20 20 40 40] /V /Off /AS /Off /AP << /N << /Off 6 0 R /Yes 7 0 R >> >> >>",
     "<< /Type /XObject /Subtype /Form /BBox [0 0 20 20] /Length 0 >> stream\n\nendstream",
     "<< /Type /XObject /Subtype /Form /BBox [0 0 20 20] /Length 16 >> stream\n0 0 m 20 20 l S\n\nendstream",
   ]

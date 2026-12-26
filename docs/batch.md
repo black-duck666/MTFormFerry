@@ -23,3 +23,7 @@ moon run bin/formferry --target wasm -- --font MaShanZheng-Regular.ttf batch-csv
 Get the font from [the Chinese example](unicode.md). Each record produces matching names such as `0001.pdf` and `0001-static.pdf`. For a JSON array run `batch-pairs INPUT.pdf RECORDS.json NEW_DIRECTORY`. Both commands accept a trailing `--fit-text`. Existing batch commands retain their single-copy behavior.
 
 Every Required field must be complete. Optional controls without a saved appearance must also receive a value before flattening, even if just an empty text string. If any record fails, the caller receives an error and no directory is published. A diagnostic such as `record 2, static` identifies where flattening failed. Correct that field and retry the same destination. Existing output or staging directories are refused.
+
+### Printing both copies
+
+Paired delivery checks every widget, including unedited ones, for the PDF annotation Print bit (4 in /F, independent of /Ff). Missing or clear bits fail with the record, field and widget number. Set Print in the source template when both copies should print. For screen-only fields use the existing single-copy workflows. Standalone flattening still draws visible appearances into printable page content. Review the template before choosing that operation. The library never silently enables printing on an external widget. Print flags alone cannot guarantee matching output on every device.

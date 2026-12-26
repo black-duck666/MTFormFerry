@@ -1,6 +1,10 @@
 # Verification record
 
-The current toolchain is moon 0.1.20261207 and moonc/core 1.0.0-rc2+ca74ebe6d. With pdflite 0.4.4 and async 0.22.9, 78 tests passed on each of Wasm, Wasm-GC and JavaScript on Windows and native under Ubuntu 22.04 in WSL. Wasm also passed with moonc 0.10.22. The project uses pdflite 0.4.4 to keep x 0.5.6 compatible with both compilers. Later pdflite versions requiring x 0.5.10 depend on core/simd.
+The current toolchain is moon 0.1.20261207 and moonc/core 1.0.0-rc2+ca74ebe6d. With pdflite 0.4.4 and async 0.22.9, 79 tests passed on each of Wasm, Wasm-GC and JavaScript on Windows and native under Ubuntu 22.04 in WSL. Wasm also passed with moonc 0.10.22. The project uses pdflite 0.4.4 to keep x 0.5.6 compatible with both compilers. Later pdflite versions requiring x 0.5.10 depend on core/simd.
+
+## Print regression
+
+Install Poppler utilities and obtain [Ma Shan Zheng](unicode.md). Run `moon run samples/verify_print.mbtx MaShanZheng-Regular.ttf`. The script generates two pairs from choices.pdf and zh.csv, sends both versions through pdftocairo -pdf, checks Chinese names and addresses with pdftotext and compares all six page pairs using pdftoppm at 96 dpi. Output goes to a temporary directory shown at startup. Expect `Verified two print pairs across six pages`. Poppler 26.09.0 passed on Windows. This exercises PDF print rendering without a physical printer.
 
 ## Reproduce
 
