@@ -1,8 +1,9 @@
 ///|
+#derive(Eq, Debug)
 pub(all) struct ValidationIssue {
   field : String
   message : String
-} derive(Eq, Debug)
+}
 
 ///|
 /// Collect field errors without saving. Final fill may still fail during serialization/IO.

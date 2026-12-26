@@ -3,12 +3,13 @@ package "black-duck666/formferry/form"
 
 import {
   "moonbitlang/core/debug",
+  "moonbitlang/core/json",
 }
 
 // Values
 pub fn records_from_text(String) -> Array[Map[String, Value]] raise
 
-pub fn values_from_json(Json) -> Map[String, Value] raise
+pub fn values_from_json(@json.Json) -> Map[String, Value] raise
 
 pub fn values_from_text(String) -> Map[String, Value] raise
 
@@ -23,11 +24,12 @@ pub(all) struct Delivery {
   flattened : Bytes
 }
 
+#derive(Eq, @debug.Debug)
 pub(all) struct Field {
   name : String
   kind : Kind
   read_only : Bool
-} derive(Eq, @debug.Debug)
+}
 pub fn Field::equal(Self, Self) -> Bool
 pub fn Field::not_equal(Self, Self) -> Bool
 pub fn Field::to_repr(Self) -> @debug.Repr
@@ -47,13 +49,14 @@ pub fn Form::missing_required(Self) -> Array[String] raise
 pub fn Form::open(Bytes, font? : Bytes) -> Self raise
 pub fn Form::records_from_csv(Self, String) -> Array[Map[String, Value]] raise
 pub fn Form::reset(Self, Array[String], complete? : Bool, fit_text? : Bool) -> Bytes raise
-pub fn Form::schema_json(Self) -> Json raise
+pub fn Form::schema_json(Self) -> @json.Json raise
 pub fn Form::validate(Self, Map[String, Value], complete? : Bool, fit_text? : Bool) -> Array[ValidationIssue] raise
 pub fn Form::value(Self, String) -> Value? raise
 pub fn Form::values_fdf(Self) -> Bytes raise
 pub fn Form::values_from_fdf(Self, Bytes) -> Map[String, Value] raise
-pub fn Form::values_json(Self) -> Json raise
+pub fn Form::values_json(Self) -> @json.Json raise
 
+#derive(Eq, @debug.Debug)
 pub(all) enum Kind {
   Text
   Checkbox
@@ -61,25 +64,27 @@ pub(all) enum Kind {
   Dropdown
   Listbox
   Unsupported
-} derive(Eq, @debug.Debug)
+}
 pub fn Kind::equal(Self, Self) -> Bool
 pub fn Kind::not_equal(Self, Self) -> Bool
 pub fn Kind::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct ValidationIssue {
   field : String
   message : String
-} derive(Eq, @debug.Debug)
+}
 pub fn ValidationIssue::equal(Self, Self) -> Bool
 pub fn ValidationIssue::not_equal(Self, Self) -> Bool
 pub fn ValidationIssue::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum Value {
   Text(String)
   Checked(Bool)
   Selected(String)
   Selections(Array[String])
-} derive(Eq, @debug.Debug)
+}
 pub fn Value::equal(Self, Self) -> Bool
 pub fn Value::not_equal(Self, Self) -> Bool
 pub fn Value::to_repr(Self) -> @debug.Repr

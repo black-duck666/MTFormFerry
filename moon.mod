@@ -13,6 +13,6 @@ description = "Fill existing PDF AcroForm controls with checked appearance updat
 preferred_target = "wasm"
 
 import {
-  "moonbitlang/pdflite@0.4.1",
-  "moonbitlang/async@0.22.5",
+  "moonbitlang/pdflite@0.4.4",
+  "moonbitlang/async@0.22.9",
 }

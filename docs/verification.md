@@ -1,8 +1,6 @@
 # Verification record
 
-The paired delivery suite ran 78 tests per target with moon 0.1.20261023 and moonc 0.10.17+d971670cd. Wasm, Wasm-GC and JavaScript ran on Windows. Native ran under Ubuntu 22.04 in WSL with GCC. Each target passed `moon check`, `moon build` and `moon test` with `--deny-warn`. GCC issued warnings in C sources from async and pdflite. The local native run covers Linux only.
-
-A separate MoonBit workspace consumed the local library from a new Wasm module, checked the two Chinese records and regenerated each static file from its corresponding editable PDF. This check used source dependencies. The repository pins its CI toolchain because pdflite 0.4.1 fails to compile with moonc 0.10.22 and 1.0.0-rc2 in the ReadError formatting code.
+The current toolchain is moon 0.1.20261207 and moonc/core 1.0.0-rc2+ca74ebe6d. With pdflite 0.4.4 and async 0.22.9, 78 tests passed on each of Wasm, Wasm-GC and JavaScript on Windows and native under Ubuntu 22.04 in WSL. Wasm also passed with moonc 0.10.22. The project uses pdflite 0.4.4 to keep x 0.5.6 compatible with both compilers. Later pdflite versions requiring x 0.5.10 depend on core/simd.
 
 ## Reproduce
 
@@ -22,7 +20,7 @@ Run [the Chinese example](unicode.md) with the font listed in [NOTICE.md](../NOT
 
 The core tests include inherited values and flags, repeated widgets, cyclic field trees, duplicate keys, malformed UTF-16, same-named fields under different parents, repeated labels with distinct exports, missing glyphs, appearance sizing, selection order and deterministic output. [Scope](scope.md) describes the supported inputs.
 
-Local CLI checks used padded templates to exercise the 32 MiB PDF and 64 MiB aggregate batch limits. Each limit and one byte below it succeeded. One byte above it failed without publishing the destination. A valid batch then reused the rejected path.
+Before the template and dependency update, local CLI checks used padded templates to exercise the 32 MiB PDF and 64 MiB aggregate batch limits. Each limit and one byte below it succeeded. One byte above it failed without publishing the destination. A valid batch then reused the rejected path.
 
 For paired delivery the four files together measured 67,108,862 and 67,108,864 bytes in two successful runs. At 67,108,866 bytes the second record exceeded the shared limit and no destination appeared. The scripts check first, middle and last record errors, an occupied staging directory, retry, overwrite refusal and equivalence to separate fill and flatten operations. See [rotated appearances](flatten.md#rotated-fields-on-two-pages) for the external two-page example and renderer differences.
 

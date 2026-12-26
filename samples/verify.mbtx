@@ -1,121 +1,199 @@
 ----
 import {
- "moonbitlang/async@0.22.5",
- "moonbitlang/async@0.22.5/shell",
- "moonbitlang/async@0.22.5/fs",
- "moonbitlang/core/env",
+  "moonbitlang/async@0.22.9",
+  "moonbitlang/async@0.22.9/shell",
+  "moonbitlang/async@0.22.9/fs",
+  "moonbitlang/core/env",
 }
 ----
+
+///|
 async fn command(args : Array[String], success : Bool) -> Unit {
-  let r = @shell.Cmd("moon",args).output()
-  println(r.stdout()); println(r.stderr())
-  guard (r.exit_code()==0) == success else { abort("unexpected CLI result") }
+  let r = @shell.Cmd("moon", args).output()
+  println(r.stdout())
+  println(r.stderr())
+  guard (r.exit_code() == 0) == success else { abort("unexpected CLI result") }
 }
+
+///|
 async fn main {
   let target = @env.args().get(1).unwrap_or("wasm")
-  command(["run","samples/make_template.mbtx"],true)
-  command(["run","samples/make_choices.mbtx"],true)
+  command(["run", "samples/make_template.mbtx"], true)
+  command(["run", "samples/make_choices.mbtx"], true)
   let dir = @fs.tmpdir(prefix="formferry-e2e-")
   let output = dir + "/completed.pdf"
-  let base = ["run","bin/formferry","--target",target,"--"]
-  command(base + ["help"],true)
-  command(base + ["fill","samples/choices.pdf","samples/comb.json",dir+"/comb.pdf"],true)
-  command(base + ["fields","samples/project.pdf"],true)
-  command(base + ["schema","samples/choices.pdf"],true)
-  command(base + ["validate-complete","samples/project.pdf","samples/project.json"],true)
-  command(base + ["fill","samples/project.pdf","samples/project.json",output],true)
+  let base = ["run", "bin/formferry", "--target", target, "--"]
+  command(base + ["help"], true)
+  command(
+    base +
+    ["fill", "samples/choices.pdf", "samples/comb.json", dir + "/comb.pdf"],
+    true,
+  )
+  command(base + ["fields", "samples/project.pdf"], true)
+  command(base + ["schema", "samples/choices.pdf"], true)
+  command(
+    base + ["validate-complete", "samples/project.pdf", "samples/project.json"],
+    true,
+  )
+  command(
+    base + ["fill", "samples/project.pdf", "samples/project.json", output],
+    true,
+  )
   let flat = dir + "/flat.pdf"
-  command(base + ["flatten","samples/project.pdf",flat],false)
+  command(base + ["flatten", "samples/project.pdf", flat], false)
   assert_false(@fs.exists(flat))
-  command(base + ["flatten",output,flat],true)
-  command(base + ["fields",flat],false)
-  command(base + ["flatten",output,flat],false)
+  command(base + ["flatten", output, flat], true)
+  command(base + ["fields", flat], false)
+  command(base + ["flatten", output, flat], false)
   let original = @fs.read_file(output).binary()
-  command(base + ["values",output],true)
-  command(base + ["check","samples/project.pdf"],false)
-  command(base + ["check",output],true)
-  command(base + ["complete","samples/project.pdf","samples/project.json",dir+"/complete.pdf"],true)
-  command(base + ["fill","samples/project.pdf","samples/project.json",output],false)
-  assert_eq(@fs.read_file(output).binary(),original)
+  command(base + ["values", output], true)
+  command(base + ["check", "samples/project.pdf"], false)
+  command(base + ["check", output], true)
+  command(
+    base +
+    [
+      "complete",
+      "samples/project.pdf",
+      "samples/project.json",
+      dir + "/complete.pdf",
+    ],
+    true,
+  )
+  command(
+    base + ["fill", "samples/project.pdf", "samples/project.json", output],
+    false,
+  )
+  assert_eq(@fs.read_file(output).binary(), original)
   let bad = dir + "/bad.json"
   let refused = dir + "/refused.pdf"
-  command(base + ["fill","samples/project.pdf","samples/fit.json",refused],false)
+  command(
+    base + ["fill", "samples/project.pdf", "samples/fit.json", refused],
+    false,
+  )
   assert_false(@fs.exists(refused))
-  command(base + ["complete","samples/project.pdf","samples/fit.json",dir+"/fitted.pdf","--fit-text"],true)
-  command(base + ["values",dir+"/fitted.pdf"],true)
-  @fs.write_file(bad,"{\"project\":\"draft\"}")
-  command(base + ["complete","samples/project.pdf",bad,refused],false)
+  command(
+    base +
+    [
+      "complete",
+      "samples/project.pdf",
+      "samples/fit.json",
+      dir + "/fitted.pdf",
+      "--fit-text",
+    ],
+    true,
+  )
+  command(base + ["values", dir + "/fitted.pdf"], true)
+  @fs.write_file(bad, "{\"project\":\"draft\"}")
+  command(base + ["complete", "samples/project.pdf", bad, refused], false)
   assert_false(@fs.exists(refused))
-  assert_false(@fs.exists(refused+".formferry-part"))
-  @fs.write_file(bad,"{\"missing\":true}")
-  command(base + ["validate-complete","samples/project.pdf",bad],false)
-  command(base + ["fill","samples/project.pdf",bad,refused],false)
+  assert_false(@fs.exists(refused + ".formferry-part"))
+  @fs.write_file(bad, "{\"missing\":true}")
+  command(base + ["validate-complete", "samples/project.pdf", bad], false)
+  command(base + ["fill", "samples/project.pdf", bad, refused], false)
   assert_false(@fs.exists(refused))
-  assert_false(@fs.exists(refused+".formferry-part"))
-  @fs.write_file(bad,"{\"project\":\"中文\"}")
-  command(base + ["fill","samples/project.pdf",bad,refused],false)
+  assert_false(@fs.exists(refused + ".formferry-part"))
+  @fs.write_file(bad, "{\"project\":\"中文\"}")
+  command(base + ["fill", "samples/project.pdf", bad, refused], false)
   assert_false(@fs.exists(refused))
-  command(base + ["fill","samples/project.pdf","samples/project.json","samples/project.pdf"],false)
+  command(
+    base +
+    [
+      "fill", "samples/project.pdf", "samples/project.json", "samples/project.pdf",
+    ],
+    false,
+  )
   let batch = dir + "/batch"
-  command(base + ["batch","samples/choices.pdf","samples/batch.json",batch],true)
-  assert_true(@fs.exists(batch+"/0001.pdf"))
-  assert_true(@fs.exists(batch+"/0002.pdf"))
-  command(base + ["batch","samples/choices.pdf","samples/batch.json",batch],false)
+  command(
+    base + ["batch", "samples/choices.pdf", "samples/batch.json", batch],
+    true,
+  )
+  assert_true(@fs.exists(batch + "/0001.pdf"))
+  assert_true(@fs.exists(batch + "/0002.pdf"))
+  command(
+    base + ["batch", "samples/choices.pdf", "samples/batch.json", batch],
+    false,
+  )
   let rejected_batch = dir + "/bad-batch"
-  @fs.write_file(bad,"[{\"project\":\"valid\"},{\"missing\":true}]")
-  command(base + ["batch","samples/choices.pdf",bad,rejected_batch],false)
+  @fs.write_file(bad, "[{\"project\":\"valid\"},{\"missing\":true}]")
+  command(base + ["batch", "samples/choices.pdf", bad, rejected_batch], false)
   assert_false(@fs.exists(rejected_batch))
-  assert_false(@fs.exists(rejected_batch+".formferry-part"))
+  assert_false(@fs.exists(rejected_batch + ".formferry-part"))
   let csv_batch = dir + "/csv-batch"
-  command(base + ["batch-csv-complete","samples/choices.pdf","samples/batch.csv",csv_batch],true)
-  assert_true(@fs.exists(csv_batch+"/0002.pdf"))
-  command(base + ["values",csv_batch+"/0002.pdf"],true)
+  command(
+    base +
+    [
+      "batch-csv-complete", "samples/choices.pdf", "samples/batch.csv", csv_batch,
+    ],
+    true,
+  )
+  assert_true(@fs.exists(csv_batch + "/0002.pdf"))
+  command(base + ["values", csv_batch + "/0002.pdf"], true)
   let fdf = dir + "/values.fdf"
   let from_fdf = dir + "/from-fdf.pdf"
-  command(base + ["export-fdf",csv_batch+"/0002.pdf",fdf],true)
-  command(base + ["fill-fdf","samples/choices.pdf",fdf,from_fdf],true)
-  assert_eq(@fs.read_file(from_fdf).binary(),@fs.read_file(csv_batch+"/0002.pdf").binary())
+  command(base + ["export-fdf", csv_batch + "/0002.pdf", fdf], true)
+  command(base + ["fill-fdf", "samples/choices.pdf", fdf, from_fdf], true)
+  assert_eq(
+    @fs.read_file(from_fdf).binary(),
+    @fs.read_file(csv_batch + "/0002.pdf").binary(),
+  )
   let reset = dir + "/reset.pdf"
-  command(base + ["reset",csv_batch+"/0002.pdf","samples/reset.json",reset],true)
-  command(base + ["values",reset],true)
-  command(base + ["reset",csv_batch+"/0002.pdf","samples/reset.json",reset],false)
-  @fs.write_file(bad,"[\"notes\",\"missing\"]")
+  command(
+    base + ["reset", csv_batch + "/0002.pdf", "samples/reset.json", reset],
+    true,
+  )
+  command(base + ["values", reset], true)
+  command(
+    base + ["reset", csv_batch + "/0002.pdf", "samples/reset.json", reset],
+    false,
+  )
+  @fs.write_file(bad, "[\"notes\",\"missing\"]")
   let bad_reset = dir + "/bad-reset.pdf"
-  command(base + ["reset",csv_batch+"/0002.pdf",bad,bad_reset],false)
+  command(base + ["reset", csv_batch + "/0002.pdf", bad, bad_reset], false)
   assert_false(@fs.exists(bad_reset))
-  assert_false(@fs.exists(bad_reset+".formferry-part"))
+  assert_false(@fs.exists(bad_reset + ".formferry-part"))
   let locked = dir + "/locked.pdf"
-  command(base + ["lock-complete",csv_batch+"/0002.pdf","samples/lock.json",locked],true)
-  @fs.write_file(bad,"{\"project\":\"replacement\"}")
+  command(
+    base +
+    ["lock-complete", csv_batch + "/0002.pdf", "samples/lock.json", locked],
+    true,
+  )
+  @fs.write_file(bad, "{\"project\":\"replacement\"}")
   let blocked = dir + "/blocked.pdf"
-  command(base + ["fill",locked,bad,blocked],false)
+  command(base + ["fill", locked, bad, blocked], false)
   assert_false(@fs.exists(blocked))
-  assert_false(@fs.exists(blocked+".formferry-part"))
-  @fs.write_file(bad,"project,owner,approved\nValid,owner,true\nBad,owner,yes")
+  assert_false(@fs.exists(blocked + ".formferry-part"))
+  @fs.write_file(bad, "project,owner,approved\nValid,owner,true\nBad,owner,yes")
   let bad_csv = dir + "/bad-csv"
-  command(base + ["batch-csv","samples/project.pdf",bad,bad_csv],false)
+  command(base + ["batch-csv", "samples/project.pdf", bad, bad_csv], false)
   assert_false(@fs.exists(bad_csv))
-  assert_false(@fs.exists(bad_csv+".formferry-part"))
+  assert_false(@fs.exists(bad_csv + ".formferry-part"))
   let packet = dir + "/paired"
   let valid = "{\"project\":\"FormFerry\",\"owner\":\"Ada\",\"source\":\"local\",\"notes\":\"Ready\",\"approved\":true}"
   for pos in 0..<3 {
     let rows = Array::make(3, valid)
-    for (invalid,field) in [
-      ("{\"project\":\"FormFerry\",\"owner\":\" \"}", "owner"),
-      ("{\"project\":\"FormFerry\",\"owner\":\"Ada\"}", "source"),
-    ] {
+    for
+      (invalid, field) in [
+        ("{\"project\":\"FormFerry\",\"owner\":\" \"}", "owner"),
+        ("{\"project\":\"FormFerry\",\"owner\":\"Ada\"}", "source"),
+      ] {
       rows[pos] = invalid
       @fs.write_file(bad, "[" + rows.join(",") + "]")
-      let r = @shell.Cmd("moon", base + ["batch-pairs","samples/project.pdf",bad,packet]).output()
+      let r = @shell.Cmd(
+        "moon",
+        base + ["batch-pairs", "samples/project.pdf", bad, packet],
+      ).output()
       let error = r.stderr() + r.stdout()
       assert_true(r.exit_code() != 0)
-      assert_true(error.contains("record " + (pos+1).to_string()) && error.contains(field))
+      assert_true(
+        error.contains("record " + (pos + 1).to_string()) &&
+        error.contains(field),
+      )
       assert_false(@fs.exists(packet))
       assert_false(@fs.exists(packet + ".formferry-part"))
     }
   }
   @fs.write_file(bad, "[" + valid + "," + valid + "]")
-  let publish = base + ["batch-pairs","samples/project.pdf",bad,packet]
+  let publish = base + ["batch-pairs", "samples/project.pdf", bad, packet]
   let stage = packet + ".formferry-part"
   @fs.mkdir(stage, allow_exist=false)
   @fs.write_file(stage + "/keep", "existing")
@@ -131,8 +209,8 @@ async fn main {
   }
   let before = @fs.read_file(packet + "/0001-static.pdf").binary()
   command(publish, false)
-  assert_eq(@fs.read_file(packet + "/0001-static.pdf").binary(),before)
-  command(base + ["check",packet + "/0001.pdf"], true)
-  command(base + ["fields",packet + "/0002-static.pdf"], false)
+  assert_eq(@fs.read_file(packet + "/0001-static.pdf").binary(), before)
+  command(base + ["check", packet + "/0001.pdf"], true)
+  command(base + ["fields", packet + "/0002-static.pdf"], false)
   println("CLI verified; result: " + output)
 }

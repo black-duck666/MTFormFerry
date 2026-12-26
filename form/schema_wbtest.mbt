@@ -11,7 +11,7 @@ test "schema exposes true export label mapping and text constraints in source or
     is {
       "name": String("customer"),
       "options": Array(
-        [_, { "export": String("exp"), "label": String("Express"), .. }]
+        [_, { "export": String("exp"), "label": String("Express"), .. }],
       ),
       ..
     },

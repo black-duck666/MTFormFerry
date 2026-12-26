@@ -1,4 +1,5 @@
 ///|
+#derive(Eq, Debug)
 pub(all) enum Kind {
   Text
   Checkbox
@@ -6,22 +7,24 @@ pub(all) enum Kind {
   Dropdown
   Listbox
   Unsupported
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) struct Field {
   name : String
   kind : Kind
   read_only : Bool
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum Value {
   Text(String)
   Checked(Bool)
   Selected(String)
   Selections(Array[String])
-} derive(Eq, Debug)
+}
 
 ///|
 struct Control {

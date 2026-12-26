@@ -32,7 +32,7 @@ async fn main {
       | "reset"
       | "validate"
       | "validate-complete"
-      | "fill-fdf"
+      | "fill-fdf",
     ) else {
     fail(
       "--fit-text applies only to fill, validation, batch and reset commands",

@@ -37,7 +37,7 @@ fn Face::program(
   }
   let mapping = @subsetter.GlyphRemapper::new_from_glyphs_sorted(gids)
   let program = @subsetter.subset(self.data, 0, mapping) catch {
-    e => fail("cannot subset TrueType font: " + e.to_string())
+    e => fail("cannot subset TrueType font: " + Show::to_string(e))
   }
   let metrics = @pdf.pdf_truetype_metrics(program)
   guard metrics.num_glyphs >= mapping.num_gids() &&

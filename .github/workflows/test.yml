@@ -28,9 +28,9 @@ jobs:
         run: |
           $env:MOON_HOME = Join-Path $env:RUNNER_TEMP 'formferry-moon'
           New-Item -ItemType Directory -Path "$env:MOON_HOME/lib" -Force
-          curl.exe -fLsS --retry 3 https://cli.moonbitlang.com/binaries/0.10.17%2Bd971670cd/moonbit-windows-x86_64.zip -o "$env:RUNNER_TEMP/tools.zip"
+          curl.exe -fLsS --retry 3 https://cli.moonbitlang.com/binaries/1.0.0-rc2%2Bca74ebe6d/moonbit-windows-x86_64.zip -o "$env:RUNNER_TEMP/tools.zip"
           tar.exe -xf "$env:RUNNER_TEMP/tools.zip" -C $env:MOON_HOME
-          curl.exe -fLsS --retry 3 https://cli.moonbitlang.com/cores/core-0.10.17%2Bd971670cd.zip -o "$env:RUNNER_TEMP/core.zip"
+          curl.exe -fLsS --retry 3 https://cli.moonbitlang.com/cores/core-1.0.0-rc2%2Bca74ebe6d.zip -o "$env:RUNNER_TEMP/core.zip"
           tar.exe -xf "$env:RUNNER_TEMP/core.zip" -C "$env:MOON_HOME/lib"
           "$env:MOON_HOME/bin" >> $env:GITHUB_PATH
           "MOON_HOME=$env:MOON_HOME" >> $env:GITHUB_ENV
@@ -41,8 +41,8 @@ jobs:
       - if: runner.os != 'Windows'
         uses: hustcer/setup-moonbit@87e2bdf5cf20d3b6f5c5f266a8a513f503bb5b76
         with:
-          version: '0.10.17+d971670cd'
-          core-version: '0.10.17+d971670cd'
+          version: '1.0.0-rc2+ca74ebe6d'
+          core-version: '1.0.0-rc2+ca74ebe6d'
       - run: moon version --all
       - run: moon update
       - run: moon fmt --check

@@ -1,11 +1,11 @@
 ----
 import {
- "moonbitlang/async@0.22.5",
- "moonbitlang/async@0.22.5/fs",
- "moonbitlang/pdflite@0.4.1" @pdf,
- "moonbitlang/pdflite@0.4.1/syntax" @syntax,
- "moonbitlang/pdflite@0.4.1/core" @core,
- "moonbitlang/core/encoding/utf8",
+  "moonbitlang/async@0.22.9",
+  "moonbitlang/async@0.22.9/fs",
+  "moonbitlang/pdflite@0.4.4" @pdf,
+  "moonbitlang/pdflite@0.4.4/syntax",
+  "moonbitlang/pdflite@0.4.4/core",
+  "moonbitlang/core/encoding/utf8",
 }
 ----
 
