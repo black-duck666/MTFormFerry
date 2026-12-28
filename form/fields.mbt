@@ -27,7 +27,7 @@ pub(all) enum Value {
 }
 
 ///|
-struct Control {
+priv struct Control {
   info : Field
   number : Int32
   object : @syntax.PdfObject
@@ -36,11 +36,11 @@ struct Control {
 }
 
 ///|
-pub struct Form {
-  priv font : Bytes?
-  priv original : Bytes
-  priv document : @pdf.PdfDocument
-  priv controls : Array[Control]
+struct Form {
+  font : Bytes?
+  original : Bytes
+  document : @pdf.PdfDocument
+  controls : Array[Control]
 }
 
 ///|

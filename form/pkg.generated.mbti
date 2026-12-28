@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "black-duck666/formferry/form"
 
 import {
@@ -16,8 +16,6 @@ pub fn values_from_text(String) -> Map[String, Value] raise
 // Errors
 
 // Types and methods
-type Control
-
 pub(all) struct Delivery {
   record : Int32
   editable : Bytes
@@ -34,9 +32,7 @@ pub fn Field::equal(Self, Self) -> Bool
 pub fn Field::not_equal(Self, Self) -> Bool
 pub fn Field::to_repr(Self) -> @debug.Repr
 
-pub struct Form {
-  // private fields
-}
+type Form
 pub fn Form::choice_options(Self, String) -> Array[(String, String)] raise
 pub fn Form::choices(Self, String) -> Array[String] raise
 pub fn Form::deliver_batch(Self, Array[Map[String, Value]], fit_text? : Bool) -> Array[Delivery] raise

@@ -1,6 +1,6 @@
 # Verification record
 
-The current toolchain is moon 0.1.20261207 and moonc/core 1.0.0-rc2+ca74ebe6d. With pdflite 0.4.4 and async 0.22.9, 79 tests passed on each of Wasm, Wasm-GC and JavaScript on Windows and native under Ubuntu 22.04 in WSL. Wasm also passed with moonc 0.10.22. The project uses pdflite 0.4.4 to keep x 0.5.6 compatible with both compilers. Later pdflite versions requiring x 0.5.10 depend on core/simd.
+The current toolchain is moon 0.1.20261218 and moonc/core 1.0.0-rc3+59b6157b9. CI runs strict checks, builds and tests on Wasm, Wasm-GC, JavaScript and native with pdflite 0.4.4 and async 0.22.9. The generated interface exposes Form as an opaque type. Construct it with `Form::open` and use the public methods to inspect or fill fields.
 
 ## Print regression
 
