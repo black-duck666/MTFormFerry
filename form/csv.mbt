@@ -1,4 +1,30 @@
 ///|
+fn csv_push_cell(
+  rows : Array[Array[String]],
+  row : Array[String],
+  value : String,
+) -> Unit raise {
+  let col = row.length() + 1
+  if col > 4096 || value.length() > 4096 {
+    let at = if rows.is_empty() {
+      "CSV header, column \{col}"
+    } else {
+      let field = match rows[0].get(col - 1) {
+        Some(key) if !key.is_empty() =>
+          " (" + Json::string(key).stringify() + ")"
+        _ => ""
+      }
+      "CSV record \{rows.length()}, column \{col}\{field}"
+    }
+    if col > 4096 {
+      fail(at + ": exceeds 4096 columns")
+    }
+    fail(at + ": cell has \{value.length()} UTF-16 code units; maximum 4096")
+  }
+  row.push(value)
+}
+
+///|
 // Bounded CSV input profile for the form workflow, not a general CSV API.
 fn csv_rows(source : String) -> Array[Array[String]] raise {
   let bytes = source.iter().map(c => c.to_int()).to_array()
@@ -34,11 +60,7 @@ fn csv_rows(source : String) -> Array[Array[String]] raise {
         i += 1
       }
     } else if b == 44 || b == 13 || b == 10 {
-      let value = cell.to_string()
-      guard value.length() <= 4096 && row.length() < 4096 else {
-        fail("CSV cell or column limit exceeded")
-      }
-      row.push(value)
+      csv_push_cell(rows, row, cell.to_string())
       cell = StringBuilder()
       state = 0
       i += 1
@@ -66,11 +88,7 @@ fn csv_rows(source : String) -> Array[Array[String]] raise {
   }
   guard state != 2 else { fail("CSV unterminated quoted cell") }
   if state != 0 || !row.is_empty() || bytes[bytes.length() - 1] == 44 {
-    let value = cell.to_string()
-    guard value.length() <= 4096 && row.length() < 4096 else {
-      fail("CSV cell or column limit exceeded")
-    }
-    row.push(value)
+    csv_push_cell(rows, row, cell.to_string())
     rows.push(row)
   }
   guard rows.length() >= 2 && rows.length() <= 33 else {

@@ -1,4 +1,52 @@
 ///|
+test "CSV limits identify logical records, decoded lengths and columns" {
+  let prefix = "notes,materials\r\n\"one\r\ntwo\",ok\r\nnext,"
+  for end in ["", "\n", "\r\n", ",extra"] {
+    for n in [4095, 4096, 4097, 16384] {
+      let csv = prefix + "\"" + "中".repeat(n - 1) + "\"\"\"" + end
+      if n <= 4096 {
+        assert_eq(csv_rows(csv)[2][1].length(), n)
+      } else {
+        let message = try {
+          ignore(csv_rows(csv))
+          ""
+        } catch {
+          e => e.to_string()
+        }
+        assert_true(
+          message.contains(
+            "CSV record 2, column 2 (\"materials\"): cell has \{n} UTF-16 code units; maximum 4096",
+          ),
+        )
+      }
+    }
+  }
+  assert_eq(csv_rows("a\n" + ",".repeat(4095))[1].length(), 4096)
+  for
+    (csv, expected) in [
+      ("a," + "x".repeat(4097), "CSV header, column 2: cell has 4097"),
+      ("a\nb," + "x".repeat(4097), "CSV record 1, column 2: cell has 4097"),
+      (
+        "a\n" + ",".repeat(4096),
+        "CSV record 1, column 4097: exceeds 4096 columns",
+      ),
+      (
+        "\"a\nb\"\n" + "😀".repeat(2049),
+        "column 1 (\"a\\nb\"): cell has 4098",
+      ),
+    ] {
+    assert_true(
+      try {
+        ignore(csv_rows(csv))
+        false
+      } catch {
+        e => e.to_string().contains(expected)
+      },
+    )
+  }
+}
+
+///|
 test "CSV typed records fill real controls with quoting and explicit empty text" {
   let f = Form::open(text_fixture())
   let rows = f.records_from_csv(
