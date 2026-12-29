@@ -20,6 +20,18 @@ fn ascii_literal(s : String) -> String {
 }
 
 ///|
+// ISO 32000-1 Table 228. Comb always uses fixed cells, so the viewer's
+// DoNotSpellCheck and DoNotScroll bits do not change appearance generation.
+fn supported_text_flags(flags : Int32) -> Bool {
+  let allowed = if (flags & 0x1000000) != 0 {
+    0x1000000 | 0x400000 | 0x800000 | 7
+  } else {
+    4096 | 7
+  }
+  (flags & allowed) == flags
+}
+
+///|
 fn fill_text(
   doc : @pdf.PdfDocument,
   control : Control,
@@ -49,16 +61,8 @@ fn fill_text(
         )
       )
     ) ||
-    (
-      !choice &&
-      control.flags >= 0 &&
-      (if comb {
-        (control.flags & 16777223) == control.flags
-      } else {
-        (control.flags & 4103) == control.flags
-      })
-    ) else {
-    fail(control.info.name + ": unsupported plain text flags")
+    (!choice && supported_text_flags(control.flags)) else {
+    fail(control.info.name + ": unsupported field flags /Ff \{control.flags}")
   }
   // A list draws every row, even when the requested selection is empty.
   let list = control.info.kind == Listbox

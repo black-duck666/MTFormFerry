@@ -18,9 +18,7 @@ pub fn Form::schema_json(self : Form) -> Json raise {
       "required": Json::boolean((c.flags & 2) != 0),
     }
     let supported = match c.info.kind {
-      Text =>
-        c.flags >= 0 &&
-        ((c.flags & 4103) == c.flags || (c.flags & 16777223) == c.flags)
+      Text => supported_text_flags(c.flags)
       Radio => c.flags >= 32768 && (c.flags & 49159) == c.flags
       Dropdown => c.flags >= 131072 && (c.flags & 131079) == c.flags
       Listbox => c.flags >= 0 && (c.flags & 2097159) == c.flags

@@ -12,6 +12,63 @@ fn comb_fixture() -> Bytes raise {
 }
 
 ///|
+test "Comb preserves viewer flags through validation, delivery and readback" {
+  let doc = @pdf.pdf_read_document_from_bytes(comb_fixture())
+  let field = doc.direct(PdfIndirect(8))
+  let row : Map[String, Value] = { "customer": Text("A123") }
+  for flags in [16777216, 20971520, 25165824, 29360128] {
+    for alignment in [0, 1, 2] {
+      doc.add_object_given_number(
+        8,
+        field
+        .add_dict_entry(name("Ff"), PdfInteger(flags))
+        .add_dict_entry(name("Q"), PdfInteger(alignment)),
+      )
+      let form = Form::open(@pdf.pdf_write_document(doc))
+      assert_true(
+        form.schema_json()
+        is {
+          "fields": Array(
+            [_, { "comb": True, "supported": True, "writable": True, .. }],
+          ),
+          ..
+        },
+      )
+      assert_eq(form.validate(row).length(), 0)
+      let pair = form.deliver_batch([row])[0]
+      let saved = Form::open(pair.editable)
+      assert_eq(saved.controls[1].flags, flags)
+      assert_eq(saved.value("customer"), Some(Text("A123")))
+      assert_eq(saved.flatten(), pair.flattened)
+    }
+  }
+}
+
+///|
+test "Comb rejects incompatible or unknown flags even with both viewer bits set" {
+  let doc = @pdf.pdf_read_document_from_bytes(comb_fixture())
+  let field = doc.direct(PdfIndirect(8))
+  for bit in [4096, 8192, 1048576, 33554432, 67108864] {
+    let flags = 29360128 | bit
+    doc.add_object_given_number(
+      8,
+      field.add_dict_entry(name("Ff"), PdfInteger(flags)),
+    )
+    let form = Form::open(@pdf.pdf_write_document(doc))
+    assert_true(
+      form.schema_json()
+      is {
+        "fields": Array([_, { "supported": False, "writable": False, .. }]),
+        ..
+      },
+    )
+    let issues = form.validate({ "customer": Text("X") })
+    assert_eq(issues.length(), 1)
+    assert_true(issues[0].message.contains("/Ff \{flags}"))
+  }
+}
+
+///|
 test "comb stores exact text and places each escaped glyph in a separate cell" {
   let f = Form::open(comb_fixture())
   let value = "A (B)\\"
