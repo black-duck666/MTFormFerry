@@ -11,10 +11,12 @@ Install Poppler utilities and obtain [Ma Shan Zheng](unicode.md). Run `moon run 
 Run `moon update`, `moon fmt --check`, `moon info` and `git diff --exit-code -- form/pkg.generated.mbti`. Choose a target from `wasm`, `wasm-gc`, `js` and `native` for each command below.
 
 ```sh
-moon check --target wasm --deny-warn
-moon build --target wasm --deny-warn
-moon test --target wasm --deny-warn
+moon check --target wasm --deny-warn -j 3
+moon build --target wasm --deny-warn -j 3
+moon test --target wasm --deny-warn -j 3
 ```
+
+CI uses three build jobs per runner. On a 32-thread Windows host, cold Wasm tests occasionally stopped during dependency compilation with default parallelism. Use the same job limit on a fresh checkout and keep the first failing command when reporting a build issue. On Windows the native async dependency requires MSVC.
 
 The file CLI supports Wasm and native. Run `moon run samples/verify.mbtx wasm` for the [registration example](../samples/README.md). It exercises form generation, template metadata, fitting, Comb cells, JSON and CSV batches, FDF value exchange, reset, locking, flattening and recovery from invalid input. Existing outputs and failed batch destinations are checked explicitly.
 

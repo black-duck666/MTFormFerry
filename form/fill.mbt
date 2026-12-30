@@ -84,6 +84,8 @@ fn write_value(
   guard !control.info.read_only else { fail(key + ": field is read-only") }
   match (control.info.kind, value) {
     (Checkbox, Checked(b)) => checkbox(doc, control, b)
+    (Radio | Dropdown | Listbox, ClearSelection) =>
+      clear_control(doc, control, face~)
     (Text, Text(s)) => fill_text(doc, control, s, fit_text~, face~)
     (Radio, Selected(s)) => fill_radio(doc, control, s)
     (Dropdown | Listbox, Selected(s)) => fill_dropdown(doc, control, s, face~)

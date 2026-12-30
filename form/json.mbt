@@ -1,5 +1,5 @@
 ///|
-/// Named values: text strings, checkbox booleans, and {select: string or string array}.
+/// Named field assignments. {"clear":true} removes a radio or choice selection.
 pub fn values_from_json(input : Json) -> Map[String, Value] raise {
   guard input is Object(entries) else { fail("values must be a JSON object") }
   let values : Map[String, Value] = Map([])
@@ -8,9 +8,13 @@ pub fn values_from_json(input : Json) -> Map[String, Value] raise {
       String(s) => Text(s)
       True => Checked(true)
       False => Checked(false)
+      Object(m) if m.length() == 1 && m.get("clear") is Some(True) =>
+        ClearSelection
       Object(m) => {
         guard m.length() == 1 && m.get("select") is Some(selection) else {
-          fail(key + ": expected {select: string or string array}")
+          fail(
+            key + ": expected {select: string or string array} or {clear: true}",
+          )
         }
         match selection {
           String(s) => Selected(s)
@@ -19,7 +23,8 @@ pub fn values_from_json(input : Json) -> Map[String, Value] raise {
       }
       _ =>
         fail(
-          key + ": expected string, boolean or {select: string or string array}",
+          key +
+          ": expected string, boolean, {select: string or string array} or {clear: true}",
         )
     }
   }
@@ -32,26 +37,30 @@ pub fn Form::value(self : Form, key : String) -> Value? raise {
   let fields = self.controls.filter(c => c.info.name == key)
   guard fields.length() == 1 else { fail("unknown field: " + key) }
   let control = fields[0]
-  match (control.info.kind, inherited(self.document, control.object, "V")) {
-    (Text, Some(s)) =>
-      Some(Value::Text(read_text_value(s, (control.flags & 4096) != 0)))
-    (Checkbox, Some(PdfNameObject(n))) => Some(Checked(n != name("Off")))
-    (Radio, Some(PdfNameObject(n))) =>
-      if n == name("Off") {
-        None
-      } else {
-        Some(Selected(export_name(n)))
+  try {
+    match (control.info.kind, inherited(self.document, control.object, "V")) {
+      (Text, Some(s)) =>
+        Some(Value::Text(read_text_value(s, (control.flags & 4096) != 0)))
+      (Checkbox, Some(PdfNameObject(n))) => Some(Checked(n != name("Off")))
+      (Radio, Some(PdfNameObject(n))) =>
+        if n == name("Off") {
+          None
+        } else {
+          Some(Selected(export_name(n)))
+        }
+      (Listbox, Some(s)) if (control.flags & 2097152) != 0 => {
+        let entries = match s {
+          PdfArray(a) => a
+          _ => [s]
+        }
+        Some(Selections(entries.map(s => text(self.document.direct(s)))))
       }
-    (Listbox, Some(s)) if (control.flags & 2097152) != 0 => {
-      let entries = match s {
-        PdfArray(a) => a
-        _ => [s]
-      }
-      Some(Selections(entries.map(s => text(self.document.direct(s)))))
+      (Dropdown | Listbox, Some(s)) => Some(Selected(text(s)))
+      (_, None) => None
+      _ => fail("unsupported current value")
     }
-    (Dropdown | Listbox, Some(s)) => Some(Selected(text(s)))
-    (_, None) => None
-    _ => fail(key + ": unsupported current value")
+  } catch {
+    e => fail("PDF field " + key + " /V: " + e.to_string())
   }
 }
 

@@ -80,6 +80,7 @@ pub(all) enum Value {
   Checked(Bool)
   Selected(String)
   Selections(Array[String])
+  ClearSelection
 }
 pub fn Value::equal(Self, Self) -> Bool
 pub fn Value::not_equal(Self, Self) -> Bool

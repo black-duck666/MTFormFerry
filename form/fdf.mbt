@@ -63,12 +63,18 @@ fn fdf_tree(
 }
 
 ///|
-/// Export present supported values as a deterministic, values-only FDF 1.2 file.
+/// Export values including /Off for empty radios and [] for empty choices.
 pub fn Form::values_fdf(self : Form) -> Bytes raise {
   let entries = []
   for c in self.controls {
-    if self.checked_current(c) is Some(v) {
+    if self.snapshot_value(c) is Some(v) {
       let value : @syntax.PdfObject = match v {
+        ClearSelection =>
+          if c.info.kind == Radio {
+            PdfNameObject(name("Off"))
+          } else {
+            PdfArray([])
+          }
         Text(s) | Selected(s) =>
           if c.info.kind == Radio {
             PdfNameObject(name(s))
@@ -122,7 +128,10 @@ fn Form::fdf_fields(
     }
     fdf_dictionary(doc, field, ["T", "V", "Kids"])
     guard get(doc, field, "T") is Some(t) else { fail("FDF field has no name") }
-    let part = text(t)
+    let part = text(t) catch {
+      e =>
+        fail("FDF field #\{count.val} /T under '\{prefix}': " + e.to_string())
+    }
     guard part.split(".").all(segment => !segment.is_empty()) else {
       fail("invalid FDF path")
     }
@@ -143,35 +152,40 @@ fn Form::fdf_fields(
         guard get(doc, field, "V") is Some(v) else {
           fail(key + ": FDF leaf has no value")
         }
-        values[key] = match (c.info.kind, v) {
-          (Text, s) => Value::Text(read_text_value(s, (c.flags & 4096) != 0))
-          (Checkbox, PdfNameObject(n)) => {
-            if n != name("Off") {
-              for (_, w) in c.widgets {
-                guard get(self.document, w, "AP") is Some(ap) &&
-                  get(self.document, ap, "N") is Some(PdfDictionary(states)) &&
-                  states.any(p => p.0 == n) else {
-                  fail(key + ": unknown FDF checkbox export")
+        values[key] = try {
+          match (c.info.kind, v) {
+            (Text, s) => Value::Text(read_text_value(s, (c.flags & 4096) != 0))
+            (Checkbox, PdfNameObject(n)) => {
+              if n != name("Off") {
+                for (_, w) in c.widgets {
+                  guard get(self.document, w, "AP") is Some(ap) &&
+                    get(self.document, ap, "N") is Some(PdfDictionary(states)) &&
+                    states.any(p => p.0 == n) else {
+                    fail("unknown FDF checkbox export")
+                  }
                 }
               }
+              Checked(n != name("Off"))
             }
-            Checked(n != name("Off"))
-          }
-          (Radio, PdfNameObject(n)) => {
-            guard n != name("Off") else {
-              fail(key + ": FDF Off radio value requires reset")
+            (Radio, PdfNameObject(n)) =>
+              if n == name("Off") {
+                ClearSelection
+              } else {
+                Selected(export_name(n))
+              }
+            (Dropdown | Listbox, PdfArray([])) => ClearSelection
+            (Listbox, s) if (c.flags & 2097152) != 0 => {
+              let items = match s {
+                PdfArray(a) => a
+                _ => [s]
+              }
+              Selections(items.map(s => text(doc.direct(s))))
             }
-            Selected(export_name(n))
+            (Dropdown | Listbox, s) => Selected(text(s))
+            _ => fail("unsupported FDF field value")
           }
-          (Listbox, s) if (c.flags & 2097152) != 0 => {
-            let items = match s {
-              PdfArray(a) => a
-              _ => [s]
-            }
-            Selections(items.map(s => text(doc.direct(s))))
-          }
-          (Dropdown | Listbox, s) => Selected(text(s))
-          _ => fail(key + ": unsupported FDF field value")
+        } catch {
+          e => fail("FDF field " + key + " /V: " + e.to_string())
         }
       }
       _ => fail("FDF invalid Kids")

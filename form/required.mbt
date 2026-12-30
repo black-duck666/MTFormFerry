@@ -22,6 +22,6 @@ fn value_present(value : Value?) -> Bool {
     Some(Checked(b)) => b
     Some(Selected(s)) => !s.is_empty()
     Some(Selections(s)) => !s.is_empty()
-    None => false
+    Some(ClearSelection) | None => false
   }
 }

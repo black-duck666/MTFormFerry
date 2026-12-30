@@ -76,13 +76,22 @@ fn Form::checked_current(self : Form, c : Control) -> Value? raise {
 }
 
 ///|
-/// Export supported, present values in field-tree order; refuse unsupported data.
-/// Absent /V values are omitted. This is a value snapshot, not a PDF backup.
+/// A snapshot must override a template's preselection even when /V is absent.
+fn Form::snapshot_value(self : Form, c : Control) -> Value? raise {
+  match (self.checked_current(c), c.info.kind) {
+    (None, Radio | Dropdown | Listbox) => Some(ClearSelection)
+    (v, _) => v
+  }
+}
+
+///|
+/// Export values in field-tree order, including explicit clears for unselected choices.
 pub fn Form::values_json(self : Form) -> Json raise {
   let entries : Map[String, Json] = Map([])
   for c in self.controls {
-    if self.checked_current(c) is Some(value) {
+    if self.snapshot_value(c) is Some(value) {
       entries[c.info.name] = match value {
+        ClearSelection => Json::object({ "clear": Json::boolean(true) })
         Text(s) => Json::string(s)
         Checked(b) => Json::boolean(b)
         Selected(s) => Json::object({ "select": Json::string(s) })

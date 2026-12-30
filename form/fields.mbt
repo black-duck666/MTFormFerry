@@ -24,6 +24,7 @@ pub(all) enum Value {
   Checked(Bool)
   Selected(String)
   Selections(Array[String])
+  ClearSelection
 }
 
 ///|
@@ -107,7 +108,12 @@ fn scan(
   let own_name = get(doc, obj, "T")
   let full = match own_name {
     Some(t) => {
-      let part = field_part(t)
+      let part = field_part(t) catch {
+        e =>
+          fail(
+            "PDF field object \{number} /T under '\{prefix}': " + e.to_string(),
+          )
+      }
       if prefix.is_empty() {
         part
       } else {

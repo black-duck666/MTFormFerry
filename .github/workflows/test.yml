@@ -49,9 +49,9 @@ jobs:
       - run: moon fmt --check verify.mbtx samples/make_template.mbtx samples/make_choices.mbtx samples/make_localized.mbtx samples/verify.mbtx samples/verify_localized.mbtx samples/verify_print.mbtx
       - run: moon info
       - run: git diff --exit-code
-      - run: moon check --target ${{ matrix.target }} --deny-warn
-      - run: moon build --target ${{ matrix.target }} --deny-warn
-      - run: moon test --target ${{ matrix.target }} --deny-warn
+      - run: moon check --target ${{ matrix.target }} --deny-warn -j 3
+      - run: moon build --target ${{ matrix.target }} --deny-warn -j 3
+      - run: moon test --target ${{ matrix.target }} --deny-warn -j 3
       - if: matrix.target == 'wasm' || matrix.target == 'native'
         run: moon run samples/verify.mbtx ${{ matrix.target }}
       - name: Verify Chinese spreadsheet and static delivery

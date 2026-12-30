@@ -1,5 +1,7 @@
 # FormFerry · 笺舟
 
+Fill existing PDF AcroForms from MoonBit or the command line. [JSON snapshots](docs/values.md) and [FDF exchange](docs/fdf.md) preserve cleared radio and choice fields across templates with preselected values. Omit a key to keep the existing selection or use `{"shift":{"clear":true}}` to remove it.
+
 [Flatten a completed form](docs/flatten.md) into a static copy with `flatten FILLED.pdf NEW.pdf`. Existing rotated and scaled appearance streams are placed using their transformed bounds.
 
 [Chinese forms](docs/unicode.md) support hierarchical field names, stored exports and visible labels. Try `moon run bin/formferry --target wasm -- schema samples/localized.pdf` without a font. Supply a static TrueType font to draw Han text or labels.
@@ -42,11 +44,11 @@ Import `black-duck666/formferry/form`. Open bytes with `Form::open`, inspect `fi
 
 This is an AcroForm semantic layer over `moonbitlang/pdflite@0.4.4`, not a PDF renderer. No OCR, scanned-form detection, encryption, signatures, or JavaScript execution is implemented. A field value alone is insufficient: checkbox `/V` and every widget `/AS` must agree with existing `/AP` states.
 
-Run `moon test --target wasm`, or select `wasm-gc`, `js`, `native`. Native tests must execute on a configured native C toolchain. Formatting and API files are produced by `moon fmt` and `moon info`.
+Run `moon test --target wasm -j 3`, or select `wasm-gc`, `js`, `native`. Native tests require a configured C toolchain. Use MSVC on Windows. Formatting and API files are produced by `moon fmt` and `moon info`.
 
 For actual files, run `moon run bin/formferry --target wasm -- fields INPUT.pdf`, then `moon run bin/formferry --target wasm -- fill INPUT.pdf VALUES.json NEW.pdf`. A mapping accepts strings, booleans and `{ "select": "export" }` selectors. `batch INPUT.pdf RECORDS.json NEW_DIRECTORY` accepts an array of mappings. Existing output paths are refused. See [the complete example](samples/README.md); run `moon run samples/verify.mbtx wasm` for success, readback, overwrite rejection and recovery checks. A native CLI uses the same arguments with `--target native`.
 
-Use moon 0.1.20261218 and moonc/core 1.0.0-rc3+59b6157b9 with pdflite 0.4.4 and async 0.22.9. From a source checkout, run `moon update`, `moon build --target wasm` and `moon run samples/verify.mbtx wasm`. Look for `CLI verified`. This is a source distribution. See [verification](docs/verification.md) for target coverage and the print check.
+Use moon 0.1.20261218 and moonc/core 1.0.0-rc3+59b6157b9 with pdflite 0.4.4 and async 0.22.9. From a source checkout, run `moon update`, `moon build --target wasm -j 3` and `moon run samples/verify.mbtx wasm`. Look for `CLI verified`. See [verification](docs/verification.md) for target coverage and the print check.
 
 Without a supplied font, text uses an explicit plain style: black Courier, template `/Q` horizontal alignment, up to 12pt with 2pt horizontal inset. This replaces the edited widget's normal appearance, rather than preserving its original typography. Printable ASCII (plus LF on Multiline fields) only; password/rich-text flags, rotated controls, rollover/down appearances, MaxLen violations and overflow fail. Comb has a dedicated fixed-cell profile. Without a font, non-ASCII text is rejected before any file is written. This profile does not promise arbitrary PDF or font compatibility.
 

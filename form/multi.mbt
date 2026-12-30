@@ -99,5 +99,6 @@ fn json_selections(input : Json, key : String) -> Array[String] raise {
 ///|
 fn matches_value(expected : Value, actual : Value?) -> Bool {
   actual == Some(expected) ||
+  (expected is ClearSelection && actual is None) ||
   (expected is Selections(s) && s.is_empty() && actual is None)
 }
