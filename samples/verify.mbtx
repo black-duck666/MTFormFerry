@@ -18,11 +18,11 @@ async fn command(args : Array[String], success : Bool) -> Unit {
 ///|
 async fn main {
   let target = @env.args().get(1).unwrap_or("wasm")
-  command(["run", "samples/make_template.mbtx"], true)
-  command(["run", "samples/make_choices.mbtx"], true)
+  command(["run", "-j", "3", "samples/make_template.mbtx"], true)
+  command(["run", "-j", "3", "samples/make_choices.mbtx"], true)
   let dir = @fs.tmpdir(prefix="formferry-e2e-")
   let output = dir + "/completed.pdf"
-  let base = ["run", "bin/formferry", "--target", target, "--"]
+  let base = ["run", "-j", "3", "bin/formferry", "--target", target, "--"]
   command(base + ["help"], true)
   command(
     base +
@@ -49,6 +49,8 @@ async fn main {
   command(base + ["values", output], true)
   command(base + ["check", "samples/project.pdf"], false)
   command(base + ["check", output], true)
+  command(base + ["check-print", "samples/project.pdf"], false)
+  command(base + ["check-print", output], true)
   command(
     base +
     [

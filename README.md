@@ -10,6 +10,8 @@ Fill existing PDF AcroForms from MoonBit or the command line. [JSON snapshots](d
 
 [Preflight validation](docs/validate.md) reports multiple field errors in one pass before saving, including optional Required checks against candidate values.
 
+Use `check FILLED.pdf` to review required fields and `check-print FILLED.pdf` before sending a filled form to print. The latter also tests all widgets and a static conversion in memory. See [completion and printing](docs/completion.md).
+
 [Template metadata](docs/schema.md) exports real field constraints and choice labels for building an input mapper or review screen.
 
 [FDF value exchange](docs/fdf.md) exports and imports a strict values-only FDF 1.2 profile, feeding the same verified PDF workflow.

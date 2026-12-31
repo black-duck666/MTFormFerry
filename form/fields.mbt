@@ -82,9 +82,41 @@ fn integer(obj : @syntax.PdfObject?) -> Int32 raise {
 }
 
 ///|
+fn check_parent(
+  obj : @syntax.PdfObject,
+  id : Int32,
+  field : String,
+  expected : Int32?,
+) -> Unit raise {
+  guard obj is PdfDictionary(entries) else {
+    fail(field + ": invalid object \{id}")
+  }
+  let parent_key = name("Parent")
+  let parents = entries.filter(p => p.0 == parent_key)
+  let actual = match parents {
+    [] => "absent"
+    [(_, PdfIndirect(n))] => "object \{n}"
+    [_] => "non-reference"
+    _ => "duplicate entries"
+  }
+  match (expected, parents) {
+    (None, []) => ()
+    (Some(n), [(_, PdfIndirect(p))]) if n == p => ()
+    _ => {
+      let want = match expected {
+        None => "absent"
+        Some(n) => "object \{n}"
+      }
+      fail("\{field}: object \{id} /Parent expected \{want}, found \{actual}")
+    }
+  }
+}
+
+///|
 fn scan(
   doc : @pdf.PdfDocument,
   reference : @syntax.PdfObject,
+  parent : Int32?,
   prefix : String,
   inherited_type : @syntax.PdfObject?,
   inherited_flags : Int32,
@@ -122,6 +154,7 @@ fn scan(
     }
     None => prefix
   }
+  check_parent(obj, number, full, parent)
   let ft = match get(doc, obj, "FT") {
     Some(v) => Some(v)
     None => inherited_type
@@ -144,7 +177,7 @@ fn scan(
       fail("mixed field and widget children")
     }
     for kid in kids {
-      scan(doc, kid, full, ft, flags, seen, out, depth + 1)
+      scan(doc, kid, Some(number), full, ft, flags, seen, out, depth + 1)
     }
   } else {
     guard !full.is_empty() else { fail("terminal field has no name") }
@@ -162,6 +195,10 @@ fn scan(
         }
         seen[n] = true
         let widget = doc.direct(kid)
+        check_parent(widget, n, full, Some(number))
+        guard widget.lookup_immediate(name("Kids")) is None else {
+          fail("\{full}: widget \{n} cannot own /Kids")
+        }
         guard get(doc, widget, "Subtype") == Some(PdfNameObject(name("Widget"))) else {
           fail("child is not a Widget")
         }
@@ -225,7 +262,7 @@ pub fn Form::open(bytes : Bytes, font? : Bytes) -> Form raise {
   let controls = []
   let seen = Map([])
   for field in fields {
-    scan(doc, field, "", None, 0, seen, controls, 0)
+    scan(doc, field, None, "", None, 0, seen, controls, 0)
   }
   { font, original: bytes, document: doc, controls, }
 }

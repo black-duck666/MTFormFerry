@@ -107,6 +107,10 @@ test "reject cyclic trees and inherited read-only controls" {
   ])
   doc.add_object_given_number(8, parent)
   doc.add_object_given_number(
+    5,
+    doc.direct(PdfIndirect(5)).add_dict_entry(name("Parent"), PdfIndirect(8)),
+  )
+  doc.add_object_given_number(
     4,
     PdfDictionary([(name("Fields"), PdfArray([PdfIndirect(8)]))]),
   )
@@ -130,6 +134,7 @@ test "all widgets of one checkbox track the field value" {
   let widget = original
     .remove_dict_entry(name("T"))
     .remove_dict_entry(name("FT"))
+    .add_dict_entry(name("Parent"), PdfIndirect(5))
   doc.add_object_given_number(8, widget)
   doc.add_object_given_number(9, widget.deep_copy())
   doc.add_object_given_number(

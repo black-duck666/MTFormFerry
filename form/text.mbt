@@ -32,6 +32,46 @@ fn supported_text_flags(flags : Int32) -> Bool {
 }
 
 ///|
+fn text_limit(doc : @pdf.PdfDocument, c : Control) -> Int32? raise {
+  let limit = match inherited(doc, c.object, "MaxLen") {
+    None => None
+    Some(PdfInteger(n)) if n >= 0 => Some(n)
+    _ => fail(c.info.name + ": invalid MaxLen")
+  }
+  if (c.flags & 16777216) != 0 {
+    guard limit is Some(n) && n > 0 && n <= 4096 else {
+      fail(c.info.name + ": Comb requires MaxLen in 1..4096")
+    }
+  }
+  limit
+}
+
+///|
+fn check_text(
+  doc : @pdf.PdfDocument,
+  c : Control,
+  value : String,
+) -> Int32 raise {
+  guard supported_text_flags(c.flags) else {
+    fail(c.info.name + ": unsupported field flags /Ff \{c.flags}")
+  }
+  let limit = text_limit(doc, c)
+  guard value.length() <= 4096 else {
+    fail(c.info.name + ": text exceeds 4096 UTF-16 code units")
+  }
+  if limit is Some(n) && value.length() > n {
+    fail(c.info.name + ": MaxLen exceeded (\{value.length()} > \{n})")
+  }
+  if (c.flags & 16777216) != 0 && limit is Some(cells) {
+    guard value.iter().all(ch => ch.to_int() >= 32 && ch.to_int() <= 126) else {
+      fail(c.info.name + ": Comb requires printable ASCII")
+    }
+    return cells
+  }
+  0
+}
+
+///|
 fn fill_text(
   doc : @pdf.PdfDocument,
   control : Control,
@@ -46,23 +86,13 @@ fn fill_text(
   let multiline = !choice && (control.flags & 4096) != 0
   let comb = !choice && (control.flags & 16777216) != 0
   let alignment = if choice { 0 } else { text_alignment(doc, control) }
-  guard (
-      choice &&
-      (
-        (
-          control.info.kind == Dropdown &&
-          control.flags >= 131072 &&
-          (control.flags & 131079) == control.flags
-        ) ||
-        (
-          control.info.kind == Listbox &&
-          control.flags >= 0 &&
-          (control.flags & 2097159) == control.flags
-        )
-      )
-    ) ||
-    (!choice && supported_text_flags(control.flags)) else {
-    fail(control.info.name + ": unsupported field flags /Ff \{control.flags}")
+  let cells = if choice {
+    guard supported_choice(control) else {
+      fail(control.info.name + ": unsupported field flags /Ff \{control.flags}")
+    }
+    0
+  } else {
+    check_text(doc, control, value)
   }
   // A list draws every row, even when the requested selection is empty.
   let list = control.info.kind == Listbox
@@ -80,32 +110,7 @@ fn fill_text(
       ": use printable ASCII or supply a TTF for plain text, max 4096",
     )
   }
-  // MaxLen is inheritable through the parent field chain.
-  let mut ancestor = control.object
-  for depth in 0..<(if choice { 0 } else { 64 }) {
-    if get(doc, ancestor, "MaxLen") is Some(limit) {
-      guard limit is PdfInteger(n) && n >= value.length() else {
-        fail(control.info.name + ": MaxLen exceeded or invalid")
-      }
-      break
-    }
-    match get(doc, ancestor, "Parent") {
-      Some(p) => ancestor = p
-      None => break
-    }
-    guard depth < 63 else { fail("cyclic Parent chain") }
-  }
   let stored = text_bytes(stored_value.unwrap_or(value))
-  let cells = if comb {
-    guard inherited(doc, control.object, "MaxLen") is Some(PdfInteger(n)) &&
-      n > 0 &&
-      n <= 4096 else {
-      fail(control.info.name + ": Comb requires MaxLen in 1..4096")
-    }
-    n
-  } else {
-    0
-  }
   let font = @syntax.PdfDictionary([
     (name("Type"), PdfNameObject(name("Font"))),
     (name("Subtype"), PdfNameObject(name("Type1"))),

@@ -50,11 +50,10 @@ fn transformed_bounds(
 }
 
 ///|
-fn paint(
+fn check_visible_widget(
   doc : @pdf.PdfDocument,
   widget : @syntax.PdfObject,
-  key : String,
-) -> (@syntax.PdfObject, String) raise {
+) -> Unit raise {
   guard get(doc, widget, "F").unwrap_or(PdfInteger(0)) is PdfInteger(flags) &&
     (flags & 0x13b) == 0 &&
     get(doc, widget, "OC") is None &&
@@ -62,6 +61,15 @@ fn paint(
     get(doc, widget, "A") is None else {
     fail("hidden, conditional or active widget")
   }
+}
+
+///|
+fn paint(
+  doc : @pdf.PdfDocument,
+  widget : @syntax.PdfObject,
+  key : String,
+) -> (@syntax.PdfObject, String) raise {
+  check_visible_widget(doc, widget)
   guard get(doc, widget, "AP") is Some(ap) &&
     ap.lookup_immediate(name("N")) is Some(n) else {
     fail("missing normal appearance; fill this field first")
@@ -112,6 +120,18 @@ fn paint(
 ///|
 pub fn Form::flatten(self : Form) -> Bytes raise {
   self.render_static(require_print=false)
+}
+
+///|
+/// Check a filled document for paired print delivery without saving a copy.
+/// Call `form.check_print()` after filling. This checks PDF structure and
+/// appearance placement, not the pixels produced by a particular printer.
+pub fn Form::check_print(self : Form) -> Unit raise {
+  let missing = self.missing_required()
+  guard missing.is_empty() else {
+    fail("missing required fields: " + missing.join(", "))
+  }
+  ignore(self.render_static(require_print=true))
 }
 
 ///|

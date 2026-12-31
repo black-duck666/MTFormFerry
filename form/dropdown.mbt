@@ -18,16 +18,21 @@ fn inherited(
 }
 
 ///|
+fn supported_choice(c : Control) -> Bool {
+  (
+    c.info.kind == Dropdown &&
+    c.flags >= 131072 &&
+    (c.flags & 131079) == c.flags
+  ) ||
+  (c.info.kind == Listbox && c.flags >= 0 && (c.flags & 2097159) == c.flags)
+}
+
+///|
 fn dropdown_options(
   doc : @pdf.PdfDocument,
   c : Control,
 ) -> Array[(String, String)] raise {
-  guard (
-      c.info.kind == Dropdown &&
-      c.flags >= 131072 &&
-      (c.flags & 131079) == c.flags
-    ) ||
-    (c.info.kind == Listbox && c.flags >= 0 && (c.flags & 2097159) == c.flags) else {
+  guard supported_choice(c) else {
     fail(c.info.name + ": editable or sorted choice flags unsupported")
   }
   guard inherited(doc, c.object, "Opt") is Some(PdfArray(opts)) &&
@@ -37,22 +42,28 @@ fn dropdown_options(
   }
   let result = []
   let used : Map[String, Bool] = Map([])
-  for entry in opts {
+  for i, entry in opts {
+    let at = "\{c.info.name}: /Opt[\{i+1}]"
+    fn decode_part(s : @syntax.PdfObject, role : String) -> String raise {
+      text(doc.direct(s)) catch {
+        e => fail("\{at} \{role}: " + e.to_string())
+      }
+    }
     let pair = match doc.direct(entry) {
       PdfString(_) as s => {
-        let value = text(s)
+        let value = decode_part(s, "value")
         (value, value)
       }
       PdfArray(a) => {
         guard a.length() == 2 else {
-          fail(c.info.name + ": option must have export and display strings")
+          fail(at + ": option must have export and display strings")
         }
-        (text(doc.direct(a[0])), text(doc.direct(a[1])))
+        (decode_part(a[0], "export"), decode_part(a[1], "label"))
       }
-      _ => fail(c.info.name + ": invalid option")
+      _ => fail(at + ": invalid option")
     }
     guard !pair.0.is_empty() && !used.contains(pair.0) else {
-      fail(c.info.name + ": empty or repeated option export")
+      fail(at + ": empty or repeated option export")
     }
     used[pair.0] = true
     result.push(pair)

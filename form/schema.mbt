@@ -20,23 +20,16 @@ pub fn Form::schema_json(self : Form) -> Json raise {
     let supported = match c.info.kind {
       Text => supported_text_flags(c.flags)
       Radio => c.flags >= 32768 && (c.flags & 49159) == c.flags
-      Dropdown => c.flags >= 131072 && (c.flags & 131079) == c.flags
-      Listbox => c.flags >= 0 && (c.flags & 2097159) == c.flags
+      Dropdown | Listbox => supported_choice(c)
       Checkbox => true
       Unsupported => false
     }
     metadata["supported"] = Json::boolean(supported)
     metadata["writable"] = Json::boolean(supported && !c.info.read_only)
     if c.info.kind == Text {
-      let limit = match inherited(self.document, c.object, "MaxLen") {
+      let limit = match text_limit(self.document, c) {
         None => Json::null()
-        Some(PdfInteger(n)) if n >= 0 => Json::number(n.to_double())
-        _ => fail(c.info.name + ": invalid MaxLen")
-      }
-      if (c.flags & 16777216) != 0 {
-        guard limit is Number(n, ..) && n >= 1.0 && n <= 4096.0 else {
-          fail(c.info.name + ": invalid Comb MaxLen")
-        }
+        Some(n) => Json::number(n.to_double())
       }
       metadata["max_length"] = limit
       metadata["text_limit"] = Json::number(4096.0)

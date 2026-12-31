@@ -18,6 +18,7 @@ pub fn Form::validate(
     None => None
   }
   let issues = []
+  let pages = if complete { self.annotation_counts() } else { Map([]) }
   let mut sandbox = @pdf.pdf_read_document_from_bytes(self.original)
   for c in self.controls {
     let key = c.info.name
@@ -43,17 +44,13 @@ pub fn Form::validate(
       }
     }
     if complete && (c.flags & 2) != 0 {
-      let current = match candidate {
-        Some(v) => Some(v)
-        None =>
-          self.checked_current(c) catch {
-            e => {
-              issues.push({ field: key, message: e.to_string(), })
-              continue
-            }
-          }
+      let present = self.required_present(c, candidate, pages) catch {
+        e => {
+          issues.push({ field: key, message: e.to_string(), })
+          continue
+        }
       }
-      if !value_present(current) {
+      if !present {
         issues.push({ field: key, message: "required field is empty", })
       }
     }

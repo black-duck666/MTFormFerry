@@ -1,5 +1,13 @@
 # Drafts and completed applications
 
+Completion checks the final value of each required field. Retained text must satisfy the same flag, length and Comb limits as a new assignment, including inherited MaxLen and the 4096 UTF-16 code unit limit. Valid read-only text needs no new font or appearance. Supply a valid replacement for an overlong writable value to repair it.
+
+Every required widget must occur exactly once in the page annotations, have a positive rectangle and pass the visibility checks used for flattening. Drafts can still contain hidden fields. A screen-only widget with the Print bit clear can pass ordinary completion.
+
+## Before printing
+
+Run `moon run bin/formferry --target wasm -- check-print completed.pdf` or call `form.check_print()`. This first checks completion, then attempts the same static conversion as paired delivery, including Print flags and normal appearances for optional controls. Failure raises or exits nonzero. No file is written. The conversion allocates a temporary PDF in memory. These structural checks cannot guarantee that a viewer renders the expected artwork or that a physical printer reproduces it.
+
 `form.fill(values)` keeps draft behavior. Use `form.fill(values, complete=true)` to refuse a PDF whose Required fields remain missing after all updates. Existing values and inherited field flags/values count; callers need not resend an already-filled value. `form.missing_required()` returns every missing name in field order for a review screen. A required control outside the supported profile raises instead of being silently treated as complete. Read-only Required fields also count and must already be populated.
 
 The explicit FormFerry policy requires at least one non-whitespace character in text (`Char::is_whitespace`, including U+3000 and U+00A0), checked checkboxes and a valid selected export for radio/dropdown fields. It does not infer legal consent or application acceptance. This application-level completion policy is stricter than merely checking that `/V` exists. It applies to all Required flags, including NoExport fields; it is not a PDF SubmitForm implementation.

@@ -147,6 +147,12 @@ async fn main {
       let form = @form.Form::open(@fs.read_file(path).binary())
       println(form.values_json().stringify(indent=2))
     }
+    [_, "check-print", path] => {
+      guard @fs.file_size(path) <= 33554432L else { fail("PDF exceeds 32 MiB") }
+      let form = @form.Form::open(@fs.read_file(path).binary())
+      form.check_print()
+      println("required fields and paired print checks passed")
+    }
     [_, "check", path] => {
       guard @fs.file_size(path) <= 33554432L else { fail("PDF exceeds 32 MiB") }
       let form = @form.Form::open(@fs.read_file(path).binary())

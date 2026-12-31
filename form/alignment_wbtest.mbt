@@ -60,7 +60,12 @@ test "alignment inherits from parents and form defaults and rejects malformed Q"
       PdfInteger(3),
       PdfString(b"center"),
     ] {
-    d.add_object_given_number(8, field.add_dict_entry(name("Q"), q))
+    d.add_object_given_number(
+      8,
+      field
+      .add_dict_entry(name("Parent"), PdfIndirect(9))
+      .add_dict_entry(name("Q"), q),
+    )
     let f = Form::open(@pdf.pdf_write_document(d))
     assert_true(
       try {
