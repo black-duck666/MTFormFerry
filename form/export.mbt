@@ -1,5 +1,9 @@
 ///|
-fn Form::checked_current(self : Form, c : Control) -> Value? raise {
+fn Form::checked_current(
+  self : Form,
+  c : Control,
+  visible_labels~ : Bool = false,
+) -> Value? raise {
   guard c.info.kind != Unsupported else {
     fail(c.info.name + ": cannot export unsupported control")
   }
@@ -56,9 +60,10 @@ fn Form::checked_current(self : Form, c : Control) -> Value? raise {
           Selections(s) => s
           _ => fail(c.info.name + ": invalid current selection")
         }
-        let indices = selection_indices(c, options, selected).map(i => {
-          @syntax.PdfObject::PdfInteger(i)
-        })
+        let indices = selection_indices(c, options, selected, visible_labels~).map(i => {
+            @syntax.PdfObject::PdfInteger(i)
+          },
+        )
         if get(self.document, c.object, "I") is Some(indices_value) {
           guard indices_value == PdfArray(indices) else {
             fail(c.info.name + ": choice value and index disagree")

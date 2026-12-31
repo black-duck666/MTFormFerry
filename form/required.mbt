@@ -1,6 +1,6 @@
 ///|
 /// Index page membership once. Multiple occurrences are ambiguous even on one page.
-fn Form::annotation_counts(self : Form) -> Map[Int32, Int32] raise {
+fn Form::annotation_pages(self : Form) -> Map[Int32, (Int32, Int32)] raise {
   let pages = Map([])
   if !self.controls.any(c => (c.flags & 2) != 0) {
     return pages
@@ -14,7 +14,8 @@ fn Form::annotation_counts(self : Form) -> Map[Int32, Int32] raise {
       }
       for item in items {
         if item is PdfIndirect(id) {
-          pages[id] = pages.get(id).unwrap_or(0) + 1
+          let (count, _) = pages.get(id).unwrap_or((0, page_id))
+          pages[id] = (count + 1, page_id)
         }
       }
     }
@@ -27,11 +28,11 @@ fn Form::required_present(
   self : Form,
   c : Control,
   candidate : Value?,
-  pages : Map[Int32, Int32],
+  pages : Map[Int32, (Int32, Int32)],
 ) -> Bool raise {
   let key = c.info.name
   for (id, widget) in c.widgets {
-    let count = pages.get(id).unwrap_or(0)
+    let (count, page_id) = pages.get(id).unwrap_or((0, 0))
     guard count == 1 else {
       fail(
         "\{key}: widget \{id} occurs \{count} times in page annotations, expected once",
@@ -43,7 +44,7 @@ fn Form::required_present(
         fail("expected /Subtype /Widget")
       }
       check_visible_widget(self.document, widget)
-      ignore(box(self.document, widget, "Rect"))
+      check_placement(self.document, widget, page_id)
     } catch {
       e => fail("\{key}: widget \{id}: " + e.to_string())
     }
@@ -51,9 +52,10 @@ fn Form::required_present(
   // Writers have already checked supplied candidates. Inspect retained values
   // without redrawing them or requiring a font for a locked Unicode field.
   if candidate is Some(_) {
+    check_selected_labels(self.document, c, candidate)
     return value_present(candidate)
   }
-  let current = self.checked_current(c)
+  let current = self.checked_current(c, visible_labels=true)
   if c.info.kind == Text {
     let s = match current {
       Some(Text(s)) => s
@@ -69,7 +71,7 @@ fn Form::required_present(
 /// FormFerry's completion policy treats Off, empty and Unicode whitespace-only text as missing.
 pub fn Form::missing_required(self : Form) -> Array[String] raise {
   let missing = []
-  let pages = self.annotation_counts()
+  let pages = self.annotation_pages()
   for c in self.controls {
     if (c.flags & 2) == 0 {
       continue

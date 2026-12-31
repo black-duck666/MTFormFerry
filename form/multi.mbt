@@ -3,6 +3,7 @@ fn selection_indices(
   c : Control,
   options : Array[(String, String)],
   selected : Array[String],
+  visible_labels~ : Bool = false,
 ) -> Array[Int32] raise {
   guard selected.length() <= options.length() else {
     fail(c.info.name + ": too many selections")
@@ -19,6 +20,11 @@ fn selection_indices(
     guard index > previous else {
       fail(
         c.info.name + ": choices must be distinct known exports in option order",
+      )
+    }
+    if visible_labels && !options[index].1.iter().any(ch => !ch.is_whitespace()) {
+      fail(
+        "\{c.info.name}: /Opt[\{index+1}] selected label is blank, choose a visible option or fix the template",
       )
     }
     result.push(index)

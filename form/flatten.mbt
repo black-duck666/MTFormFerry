@@ -154,7 +154,7 @@ fn Form::render_static(self : Form, require_print~ : Bool) -> Bytes raise {
         }
       }
     } else {
-      ignore(self.checked_current(c))
+      ignore(self.checked_current(c, visible_labels=true))
     }
     guard !c.widgets.is_empty() else { fail(c.info.name + ": no widget") }
     for (id, _) in c.widgets {
@@ -190,6 +190,9 @@ fn Form::render_static(self : Form, require_print~ : Bool) -> Bytes raise {
         fail("orphan or repeated widget")
       }
       pending.remove(wid)
+      check_placement(doc, widget, id) catch {
+        e => fail("\{field}: widget \{wid}: " + e.to_string())
+      }
       // An annotation can be visible on screen but omitted by the print renderer.
       if require_print {
         guard get(doc, widget, "F") is Some(PdfInteger(flags)) &&

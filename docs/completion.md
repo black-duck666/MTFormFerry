@@ -4,7 +4,13 @@ Completion checks the final value of each required field. Retained text must sat
 
 Every required widget must occur exactly once in the page annotations, have a positive rectangle and pass the visibility checks used for flattening. Drafts can still contain hidden fields. A screen-only widget with the Print bit clear can pass ordinary completion.
 
+Required widgets must overlap the visible page with positive area. FormFerry intersects the inherited or local `/MediaBox` and `/CropBox` with the widget rectangle. Touching the outside edge fails. Partial overlap is allowed and may still clip text. An explicit widget `/P` must reference the page containing the widget in `/Annots`. Omitting `/P` is supported.
+
+For required dropdowns and lists, each selected display label must contain a non-whitespace character. Blank unselected placeholders are allowed. Drafts and value exchange preserve the original exports. Choose a visible option or correct the template before delivery.
+
 ## Before printing
+
+Flattening, print preflight and paired delivery apply these placement and label checks to optional controls too. For a placement error, locate the widget and page by PDF object number and repair the rectangle, page boxes or page reference.
 
 Run `moon run bin/formferry --target wasm -- check-print completed.pdf` or call `form.check_print()`. This first checks completion, then attempts the same static conversion as paired delivery, including Print flags and normal appearances for optional controls. Failure raises or exits nonzero. No file is written. The conversion allocates a temporary PDF in memory. These structural checks cannot guarantee that a viewer renders the expected artwork or that a physical printer reproduces it.
 

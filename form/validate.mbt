@@ -18,7 +18,7 @@ pub fn Form::validate(
     None => None
   }
   let issues = []
-  let pages = if complete { self.annotation_counts() } else { Map([]) }
+  let pages = if complete { self.annotation_pages() } else { Map([]) }
   let mut sandbox = @pdf.pdf_read_document_from_bytes(self.original)
   for c in self.controls {
     let key = c.info.name
