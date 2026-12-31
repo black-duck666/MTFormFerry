@@ -1,6 +1,6 @@
 # FormFerry · 笺舟
 
-Install the library with `moon add black-duck666/formferry@0.1.1` and import `"black-duck666/formferry/form"` in your package's `moon.pkg`. For the CLI examples below, run the commands from a source checkout.
+Install the library with `moon add black-duck666/formferry@0.1.2` and import `"black-duck666/formferry/form"` in your package's `moon.pkg`. For the CLI examples below, run the commands from a source checkout.
 
 Fill existing PDF AcroForms from MoonBit or the command line. [JSON snapshots](docs/values.md) and [FDF exchange](docs/fdf.md) preserve cleared radio and choice fields across templates with preselected values. Omit a key to keep the existing selection or use `{"shift":{"clear":true}}` to remove it.
 
